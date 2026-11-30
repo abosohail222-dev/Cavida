@@ -199,7 +199,7 @@ const mo=(b,y,m)=>{const k=`${b}|${y}|${m}`,M=S.mo[k]||(S.mo[k]=mk());if(!M.pur)
 const isAdm=()=>!SBON||!!(ME&&ME.role==='admin');
 const isLocked=(b,y,m)=>{b=b===undefined?br:b;if(!S||!b||b===ALL)return false;const M=S.mo[`${b}|${y===undefined?yr:y}|${m===undefined?mi:m}`];return!!(M&&M.lk)};
 const pgView=()=>false;let DIRTY=false,EDEL=[],SNAPE=null,SNAPS=null,saving=false;
-const setSnap=()=>JSON.stringify({co:S.company,units:S.units||[],dmap:S.dmap||{}});
+const setSnap=()=>JSON.stringify({co:S.company,units:S.units||[]});
 const ym=(y,m)=>y*12+m,pYM=v=>{const t=/^(\d{4})-(\d{2})$/.exec(v||'');return t?(+t[1])*12+(+t[2]-1):null},ymS=k=>`${Math.floor(k/12)}-${String(k%12+1).padStart(2,'0')}`;
 const EMPS=()=>S.emp||(S.emp=[]);
 function empsOf(b,y,m){const k=ym(y,m);return EMPS().filter(e=>e.b===b&&(pYM(e.s)===null||pYM(e.s)<=k)&&(pYM(e.e)===null||pYM(e.e)>=k))}
@@ -290,7 +290,6 @@ const rMan=M=>{const R=[['القسم','البند','المبلغ'],['الهال�
 const rCash=()=>{const m=calc1(br,yr,mi);return[['البند','المبلغ'],['إجمالي الكاش الفعلي',+m.cash.toFixed(2)],['(−) غذائية بفاتورة',m.ex.fi],['(−) غذائية بدون فاتورة',m.ex.fn],['(−) أخرى بفاتورة',m.ex.pi],['(−) أخرى بدون فاتورة',m.ex.pn],['الرصيد المتبقي من الكاش',+(m.cash-m.exT).toFixed(2)]]};
 const rAnaI=()=>{if(!ana){ana=[];for(let i=0;i<12;i++)if(CALC(br,yr,i).rev>0||CALC(br,yr,i).expAll>0)ana.push(i)}const sel=[...ana].sort((a,b)=>a-b),C=sel.map(i=>CALC(br,yr,i)),LS=C.map(incOf);return[['البند',...sel.flatMap(i=>[AR[i],AR[i]+' (% من الإيرادات)'])],...(LS[0]||[]).map((x,ri)=>x.k==='h'?[x.t]:[x.t,...LS.flatMap((L,j)=>[+L[ri].a.toFixed(2),C[j].rev?+(L[ri].a/C[j].rev).toFixed(4):''])])]};
 
-const rMap=()=>[['البند','رقم حساب دفترة','اسم الحساب'],...DMAP.map(([k,n])=>[n,(S.dmap||{})[k]?(S.dmap[k].c||''):'',(S.dmap||{})[k]?(S.dmap[k].n||''):''])];
 const rUsers=()=>[['الاسم','البريد الإلكتروني','الدور','الفرع'],...(USERS||[]).map(u=>[u.full_name||'',u.email,ROLEN[u.role]||'غير معتمد',BNAME[u.branch_id]||''])];
 const rLog=()=>{const A=(AUD||[]).filter(r=>(!audU||r.email===audU)&&(!audB||r.branch_id===audB)),tm=t=>new Date(t).toLocaleString('en-GB',{timeZone:'Asia/Riyadh',hour12:false,dateStyle:'short',timeStyle:'short'});return[['الوقت','المستخدم','الفرع','العملية','التفاصيل'],...A.map(r=>[tm(r.at),r.email||'',BNAME[r.branch_id]||'',(ALAB[r.action]||r.action)+' '+audTarget(r.target),audDetail(r)])]};
 const rHome=()=>{const m=CALC(br,yr,mi),R=m.rev,p=v=>R?+(v/R).toFixed(4):'',row=(n,v)=>[n,+(+v).toFixed(2),p(v)];return[['البند','المبلغ','النسبة إلى إجمالي الإيرادات'],row('إجمالي الإيرادات',R),row('الكاش الفعلي',m.cash),row('الشبكة (الموازنة)',m.net),...DL.map(([k,n])=>row('إيرادات '+n,m.dl[k])),row('تكلفة المبيعات',m.costT),row('المصروفات التشغيلية',m.ops),row('الرواتب',m.sal),row('مصروفات أخرى',m.oe),row('المصروفات النقدية الغذائية',m.ex.fi+m.ex.fn),row('المصروفات النقدية الأخرى',m.ex.pi+m.ex.pn),row('صافي الدخل (بدون الإهلاك والإطفاء)',m.ni0)]};
@@ -867,7 +866,6 @@ async function act(s){
  if(a0==='refreshLog'){await loadAud();return}
  if(a0==='xlUsers'&&ME&&ME.role==='admin')return xlm('المستخدمون',[['المستخدمون',rUsers()]],1);
  if(a0==='xlLog'&&ME&&ME.role==='admin')return xlm('سجل العمليات',[['السجل',rLog()]],1);
- if(a0==='xlMap')return xlm('ربط دفترة',[['ربط دفترة',rMap()]],1);
  if(RO&&!/^(xl|view|rqF)/.test(a0))return;
  const[a,x]=s.split(':'),M=(br===ALL||!br)?null:mo(br,yr,mi);
  if(a==='addEmp'){if(!isAdm())return;const b=x||(br===ALL?S.branches[0]:br),id='e'+uid();EMPS().push({id,n:'',t:'موظف',h:8,bs:'',b,s:ymS(ym(yr,mi)),e:''});editEmp=id;saveEmp();return render()}
@@ -970,7 +968,6 @@ app.addEventListener('input',e=>{
  if(i.dataset.xs!==undefined){if(RO||pgView())return;const[b,ix,f]=i.dataset.xs.split('|');if(isLocked(b))return;const L=mo(b,yr,mi).sal,it=L[+ix];if(!it)return;if(f==='b'){if(i.value===b||isLocked(i.value))return render();L.splice(+ix,1);mo(i.value,yr,mi).sal.push(it);save();return render()}it[f]=f==='a'?num(i.value):i.value;save();return}
  if(!p)return;
  if(RO&&p!=='yr')return;
- if(p.startsWith('dm:')){if(SBON&&ME.role!=='admin')return;const[,dk,df]=p.split(':');S.dmap=S.dmap||{};S.dmap[dk]=S.dmap[dk]||{};S.dmap[dk][df]=i.value;save();return}
  if(p==='co'){if(SBON&&ME.role!=='admin')return;S.company=i.value;save();return}
  if(p==='key'){try{localStorage.setItem(KEYN,i.value.trim())}catch(e){}return}
  if(p==='yr'){yr=+i.value;ana=null;draft=null;dq=[];render();return}
@@ -1087,8 +1084,8 @@ const DB=window.__KAFID_DB||DBR;
 
 function hydrate(r){
  BID={};BNAME={};VER={};SNAP={};
- S={company:'Cavida',cur:'ر.س',branches:[],bi:{},mo:{},dmap:{}};
- r.st.forEach(x=>{if(x.key==='company')S.company=x.value;if(x.key==='currency')S.cur=x.value;if(x.key==='daftra_map'&&x.value&&typeof x.value==='object')S.dmap=x.value;if(x.key==='units'&&Array.isArray(x.value))S.units=x.value;if(x.key==='adv_window'&&x.value&&typeof x.value==='object')S.advw=x.value;if(x.key==='employees'&&Array.isArray(x.value))S.emp=x.value});
+ S={company:'Cavida',cur:'ر.س',branches:[],bi:{},mo:{}};
+ r.st.forEach(x=>{if(x.key==='company')S.company=x.value;if(x.key==='currency')S.cur=x.value;if(x.key==='units'&&Array.isArray(x.value))S.units=x.value;if(x.key==='adv_window'&&x.value&&typeof x.value==='object')S.advw=x.value;if(x.key==='employees'&&Array.isArray(x.value))S.emp=x.value});
  r.br.forEach(b=>{BID[b.name]=b.id;BNAME[b.id]=b.name;S.branches.push(b.name);S.bi[b.name]=[]});
  EDEL=[];if(Array.isArray(r.em)){S.empT=true;S.emp=r.em.map(x=>({id:x.id,n:x.name||'',t:x.title||'',h:x.hours??'',bs:x.basic??'',gs:x.gross??'',b:BNAME[x.branch_id]||'',s:x.start_ym||'',e:x.end_ym||'',code:x.code||'',uid:x.user_id||''}))}
  S.rq=Array.isArray(r.rq)?r.rq:[];DIRTY=false;SNAPE=JSON.stringify(S.emp||[]);SNAPS=setSnap();
@@ -1149,7 +1146,7 @@ async function saveAll(){
  let ok=true;
  try{
   if(isAdm()&&SNAPE!==JSON.stringify(EMPS())||EDEL.length){if(S.empT){for(const id of EDEL.splice(0)){try{await DB.delEmp(id)}catch(e){ok=false;msg='مقدرتش أحذف موظف. اكتب «نهاية العمل» بدل الحذف.'}}if(EMPS().length)await DB.saveEmps(EMPS().map(empRow))}else await DB.setSetting('employees',S.emp);SNAPE=JSON.stringify(EMPS())}
-  if(isAdm()&&SNAPS!==null&&SNAPS!==setSnap()){const o=JSON.parse(SNAPS);if(o.co!==S.company)await DB.setSetting('company',S.company);if(JSON.stringify(o.units)!==JSON.stringify(S.units||[]))await DB.setSetting('units',S.units||[]);if(JSON.stringify(o.dmap)!==JSON.stringify(S.dmap||{}))await DB.setSetting('daftra_map',S.dmap||{});SNAPS=setSnap()}
+  if(isAdm()&&SNAPS!==null&&SNAPS!==setSnap()){const o=JSON.parse(SNAPS);if(o.co!==S.company)await DB.setSetting('company',S.company);if(JSON.stringify(o.units)!==JSON.stringify(S.units||[]))await DB.setSetting('units',S.units||[]);SNAPS=setSnap()}
   await syncNow();if(/⚠/.test(syncMsg))ok=false;
  }catch(e){ok=false;syncMsg='⚠ تعذّر الحفظ: '+((e&&e.message)||e)}
  saving=false;if(ok){DIRTY=false;syncMsg='✔ تم الحفظ';if(!msg)msg='✔ تم حفظ التعديلات.'}
@@ -1159,7 +1156,7 @@ function undoAll(){
  if(!DIRTY||!confirm('ترجّع كل التعديلات اللي ماتحفظتش لآخر حفظ؟'))return;
  for(const k of Object.keys(S.mo)){if(SNAP[k]!==undefined){S.mo[k]=JSON.parse(SNAP[k]);const[b,y,m]=k.split('|');mo(b,+y,+m)}else delete S.mo[k]}
  for(const b of S.branches){const id=BID[b],ik='i|'+id;if(SNAP[ik]!==undefined)S.bi[b]=JSON.parse(SNAP[ik]);else S.bi[b]=[]}
- if(SNAPE!==null)S.emp=JSON.parse(SNAPE);if(SNAPS!==null){const o=JSON.parse(SNAPS);S.company=o.co;S.units=o.units;S.dmap=o.dmap}EDEL=[];editEmp=null;draft=null;dq=[];
+ if(SNAPE!==null)S.emp=JSON.parse(SNAPE);if(SNAPS!==null){const o=JSON.parse(SNAPS);S.company=o.co;S.units=o.units}EDEL=[];editEmp=null;draft=null;dq=[];
  DIRTY=false;msg='↩ رجعت لآخر حفظ.';render();
 }
 function updSync(){const e=document.getElementById('syncst');if(e)e.textContent=syncMsg}
