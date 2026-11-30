@@ -198,7 +198,8 @@ const mo=(b,y,m)=>{const k=`${b}|${y}|${m}`,M=S.mo[k]||(S.mo[k]=mk());if(!M.pur)
 /* ====== الرواتب والسلف والإضافي (منقولة من Fal Plus) ====== */
 const isAdm=()=>!SBON||!!(ME&&ME.role==='admin');
 const isLocked=(b,y,m)=>{b=b===undefined?br:b;if(!S||!b||b===ALL)return false;const M=S.mo[`${b}|${y===undefined?yr:y}|${m===undefined?mi:m}`];return!!(M&&M.lk)};
-const pgView=()=>false;let DIRTY=false,EDEL=[],SNAPE=null,saving=false;
+const pgView=()=>false;let DIRTY=false,EDEL=[],SNAPE=null,SNAPS=null,saving=false;
+const setSnap=()=>JSON.stringify({co:S.company,units:S.units||[],dmap:S.dmap||{}});
 const ym=(y,m)=>y*12+m,pYM=v=>{const t=/^(\d{4})-(\d{2})$/.exec(v||'');return t?(+t[1])*12+(+t[2]-1):null},ymS=k=>`${Math.floor(k/12)}-${String(k%12+1).padStart(2,'0')}`;
 const EMPS=()=>S.emp||(S.emp=[]);
 function empsOf(b,y,m){const k=ym(y,m);return EMPS().filter(e=>e.b===b&&(pYM(e.s)===null||pYM(e.s)<=k)&&(pYM(e.e)===null||pYM(e.e)>=k))}
@@ -319,7 +320,7 @@ let UNSEL='';
 const UNITS=()=>{const a=[...DEFU,...(S.units||[])];Object.values(S.bi||{}).forEach(l=>l.forEach(i=>{if(i.u)a.push(i.u)}));return[...new Set(a.map(x=>String(x).trim()).filter(Boolean))]};
 const unitOpts=sel=>{const L=UNITS();if(sel&&!L.includes(sel))L.push(sel);return L.map(u=>`<option value="${esc(u)}"${u===sel?' selected':''}>${esc(u)}</option>`).join('')};
 const USEL=(k,v)=>`<select data-b="${k}">${v?'':'<option value="" selected>—</option>'}${unitOpts(String(v||'').trim())}</select>`;
-function addUnitName(n){n=String(n||'').trim();if(!n||UNITS().includes(n))return;S.units=[...(S.units||[]),n];if(SBON&&ME&&ME.role==='admin')DB.setSetting('units',S.units).catch(()=>{})}
+function addUnitName(n){n=String(n||'').trim();if(!n||UNITS().includes(n))return;S.units=[...(S.units||[]),n];save()}
 
 /* ---------- الرسوم البيانية ---------- */
 const kk=v=>{const a=Math.abs(v),g=v<0?'−':'';return a>=1e6?g+(a/1e6).toFixed(1)+'M':a>=1e4?g+Math.round(a/1e3)+'k':a>=1e3?g+(a/1e3).toFixed(1)+'k':g+Math.round(a)};
@@ -902,7 +903,7 @@ async function act(s){
  else if(a==='addItem'){const n=$('#ni_n').value.trim();if(!n){msg='اكتب اسم الصنف أولاً.';return render()}addUnitName($('#ni_u2').value);UNSEL='';IT(br).push({id:'i'+uid(),n,u:($('#ni_u2').value.trim()||$('#ni_u').value||'وحدة'),p:num($('#ni_p').value),t:$('#ni_t').value})}
  else if(a==='delItem')S.bi[br]=IT(br).filter(i=>i.id!==x);
  else if(a==='showAdd'){showAdd=true;render();const i=$('#nb');if(i)i.focus();return}
- else if(a==='okBr'){const n=$('#nb').value.trim();showAdd=false;if(SBON){if(n&&!S.branches.includes(n)){try{await DB.addBranch(n);await doRefresh(true);br=n}catch(e){msg='تعذّرت إضافة الفرع: '+(e.message||e)}}render();return}if(n&&!S.branches.includes(n)){S.branches.push(n);S.bi[n]=[];br=n}}
+ else if(a==='okBr'){const n=$('#nb').value.trim();if(SBON&&DIRTY){msg='احفظ تعديلاتك الأول (زرار 💾 حفظ تحت) وبعدين ضيف الفرع.';return render()}showAdd=false;if(SBON){if(n&&!S.branches.includes(n)){try{await DB.addBranch(n);await doRefresh(true);br=n}catch(e){msg='تعذّرت إضافة الفرع: '+(e.message||e)}}render();return}if(n&&!S.branches.includes(n)){S.branches.push(n);S.bi[n]=[];br=n}}
  else if(a==='seed'){seed();br=S.branches[0];ana=null;draft=null;dq=[]}
  else if(a==='clear'){S={company:S.company,cur:S.cur,branches:['الفرع الأول'],bi:{'الفرع الأول':[]},mo:{}};br='الفرع الأول';ana=null;draft=null;dq=[]}
  else if(a==='viewD'){const d=M.days[+x];try{const f=await FS.get(d.bf);if(f){const l=document.createElement('a');l.href=URL.createObjectURL(f);l.target='_blank';l.rel='noopener';document.body.appendChild(l);l.click();l.remove()}}catch(e){msg='تعذّر فتح الملف.'}}
@@ -969,8 +970,8 @@ app.addEventListener('input',e=>{
  if(i.dataset.xs!==undefined){if(RO||pgView())return;const[b,ix,f]=i.dataset.xs.split('|');if(isLocked(b))return;const L=mo(b,yr,mi).sal,it=L[+ix];if(!it)return;if(f==='b'){if(i.value===b||isLocked(i.value))return render();L.splice(+ix,1);mo(i.value,yr,mi).sal.push(it);save();return render()}it[f]=f==='a'?num(i.value):i.value;save();return}
  if(!p)return;
  if(RO&&p!=='yr')return;
- if(p.startsWith('dm:')){if(SBON&&ME.role!=='admin')return;const[,dk,df]=p.split(':');S.dmap=S.dmap||{};S.dmap[dk]=S.dmap[dk]||{};S.dmap[dk][df]=i.value;if(SBON){clearTimeout(window._dmt);window._dmt=setTimeout(()=>DB.setSetting('daftra_map',S.dmap).catch(()=>{}),800)}else save();return}
- if(p==='co'){if(SBON&&ME.role!=='admin')return;S.company=i.value;if(SBON){clearTimeout(cot);cot=setTimeout(()=>DB.setSetting('company',S.company).catch(()=>{}),800)}else save();return}
+ if(p.startsWith('dm:')){if(SBON&&ME.role!=='admin')return;const[,dk,df]=p.split(':');S.dmap=S.dmap||{};S.dmap[dk]=S.dmap[dk]||{};S.dmap[dk][df]=i.value;save();return}
+ if(p==='co'){if(SBON&&ME.role!=='admin')return;S.company=i.value;save();return}
  if(p==='key'){try{localStorage.setItem(KEYN,i.value.trim())}catch(e){}return}
  if(p==='yr'){yr=+i.value;ana=null;draft=null;dq=[];render();return}
  const[k,a,f]=p.split(':'),M=br===ALL?null:mo(br,yr,mi);if(!M)return;
@@ -1090,7 +1091,7 @@ function hydrate(r){
  r.st.forEach(x=>{if(x.key==='company')S.company=x.value;if(x.key==='currency')S.cur=x.value;if(x.key==='daftra_map'&&x.value&&typeof x.value==='object')S.dmap=x.value;if(x.key==='units'&&Array.isArray(x.value))S.units=x.value;if(x.key==='adv_window'&&x.value&&typeof x.value==='object')S.advw=x.value;if(x.key==='employees'&&Array.isArray(x.value))S.emp=x.value});
  r.br.forEach(b=>{BID[b.name]=b.id;BNAME[b.id]=b.name;S.branches.push(b.name);S.bi[b.name]=[]});
  EDEL=[];if(Array.isArray(r.em)){S.empT=true;S.emp=r.em.map(x=>({id:x.id,n:x.name||'',t:x.title||'',h:x.hours??'',bs:x.basic??'',gs:x.gross??'',b:BNAME[x.branch_id]||'',s:x.start_ym||'',e:x.end_ym||'',code:x.code||'',uid:x.user_id||''}))}
- S.rq=Array.isArray(r.rq)?r.rq:[];DIRTY=false;SNAPE=JSON.stringify(S.emp||[]);
+ S.rq=Array.isArray(r.rq)?r.rq:[];DIRTY=false;SNAPE=JSON.stringify(S.emp||[]);SNAPS=setSnap();
  r.it.forEach(x=>{const n=BNAME[x.branch_id];if(!n)return;S.bi[n]=x.items||[];VER['i|'+x.branch_id]=x.version;SNAP['i|'+x.branch_id]=JSON.stringify(S.bi[n])});
  r.mo.forEach(x=>{const n=BNAME[x.branch_id];if(!n)return;const k=`${n}|${x.y}|${x.m}`;S.mo[k]=x.data;mo(n,x.y,x.m);VER[k]=x.version;SNAP[k]=JSON.stringify(S.mo[k])});
  RO=ME.role==='owner';
@@ -1148,6 +1149,7 @@ async function saveAll(){
  let ok=true;
  try{
   if(isAdm()&&SNAPE!==JSON.stringify(EMPS())||EDEL.length){if(S.empT){for(const id of EDEL.splice(0)){try{await DB.delEmp(id)}catch(e){ok=false;msg='مقدرتش أحذف موظف. اكتب «نهاية العمل» بدل الحذف.'}}if(EMPS().length)await DB.saveEmps(EMPS().map(empRow))}else await DB.setSetting('employees',S.emp);SNAPE=JSON.stringify(EMPS())}
+  if(isAdm()&&SNAPS!==null&&SNAPS!==setSnap()){const o=JSON.parse(SNAPS);if(o.co!==S.company)await DB.setSetting('company',S.company);if(JSON.stringify(o.units)!==JSON.stringify(S.units||[]))await DB.setSetting('units',S.units||[]);if(JSON.stringify(o.dmap)!==JSON.stringify(S.dmap||{}))await DB.setSetting('daftra_map',S.dmap||{});SNAPS=setSnap()}
   await syncNow();if(/⚠/.test(syncMsg))ok=false;
  }catch(e){ok=false;syncMsg='⚠ تعذّر الحفظ: '+((e&&e.message)||e)}
  saving=false;if(ok){DIRTY=false;syncMsg='✔ تم الحفظ';if(!msg)msg='✔ تم حفظ التعديلات.'}
@@ -1157,7 +1159,7 @@ function undoAll(){
  if(!DIRTY||!confirm('ترجّع كل التعديلات اللي ماتحفظتش لآخر حفظ؟'))return;
  for(const k of Object.keys(S.mo)){if(SNAP[k]!==undefined){S.mo[k]=JSON.parse(SNAP[k]);const[b,y,m]=k.split('|');mo(b,+y,+m)}else delete S.mo[k]}
  for(const b of S.branches){const id=BID[b],ik='i|'+id;if(SNAP[ik]!==undefined)S.bi[b]=JSON.parse(SNAP[ik]);else S.bi[b]=[]}
- if(SNAPE!==null)S.emp=JSON.parse(SNAPE);EDEL=[];editEmp=null;draft=null;dq=[];
+ if(SNAPE!==null)S.emp=JSON.parse(SNAPE);if(SNAPS!==null){const o=JSON.parse(SNAPS);S.company=o.co;S.units=o.units;S.dmap=o.dmap}EDEL=[];editEmp=null;draft=null;dq=[];
  DIRTY=false;msg='↩ رجعت لآخر حفظ.';render();
 }
 function updSync(){const e=document.getElementById('syncst');if(e)e.textContent=syncMsg}
