@@ -26,7 +26,7 @@ button,select,input{font:inherit;color:inherit}button{cursor:pointer}
 .tab.add{border-style:dashed}.tab.add::before{display:none}
 .nb{padding:7px 12px;border:2px solid var(--line);border-radius:12px;width:170px}
 .lay>main{min-width:0}
-.lay{display:grid;grid-template-columns:200px 1fr;gap:14px;align-items:start}
+.lay{display:grid;grid-template-columns:190px minmax(0,1fr) 190px;gap:14px;align-items:start}
 .side{position:sticky;top:12px;background:var(--surface);border-radius:22px;padding:12px;display:flex;flex-direction:column;gap:6px}
 .side h3{margin:2px 6px 6px}
 .mb{display:flex;justify-content:space-between;align-items:center;gap:8px;border:0;border-radius:14px;padding:7px 14px;color:#fff;background:hsl(var(--h) 66% 38%);font-weight:700}
@@ -123,6 +123,28 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .tg{gap:9px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.tl{padding:7px 10px;border-radius:15px;border-top-width:5px}.ti{font-size:1rem;padding:1px 6px;border-radius:9px}.tt{font-size:.82rem;gap:6px}.tv{margin:5px 0 2px}.tv b{font-size:1.1rem}.tp{font-size:.8rem}.tl .bar{height:4px}
 details.addm{position:relative;display:inline-block}details.addm>summary{list-style:none;cursor:pointer;padding:8px 14px;border-radius:12px;font-weight:800;color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent2))}details.addm>summary::-webkit-details-marker{display:none}details.addm>div{position:absolute;z-index:30;inset-inline-start:0;top:110%;min-width:230px;background:#fff;border:2px solid var(--line);border-radius:12px;padding:8px;box-shadow:0 8px 24px #0003;display:flex;flex-direction:column;gap:4px}details.addm b{font-size:.8em;opacity:.7;margin-top:4px}details.addm button{text-align:start;padding:8px 10px;border:0;border-radius:8px;background:var(--surface2);cursor:pointer;font:inherit;font-weight:700}tr.sh th{font-size:.78em;background:var(--surface2);color:inherit}
 label.dlb{display:inline-flex;flex-direction:column;gap:2px;cursor:pointer;padding:9px 14px;border-radius:12px;border:2px solid var(--c);color:var(--c);background:#fff;min-width:150px}label.dlb:hover{background:var(--surface2)}label.dlb small{opacity:.75}.dlg{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+/* واجهة مطابقة لـ Fal Plus */
+.bigt{padding:12px 18px;gap:12px;border-radius:18px}.bi{font-size:2rem;padding:2px 12px;border-radius:14px}.bigt small{font-size:.9rem}.bv b{font-size:1.8rem}
+.net{padding:9px 16px}.net b{font-size:1.3rem}
+.tg{grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px}.tv b{font-size:1rem}.ti{font-size:.9rem}
+.bx{padding:7px 11px}.bx b{font-size:1.05rem}.bx.big b{font-size:1.35rem}.sum div{padding:8px 12px}.sum b{font-size:1.1rem}
+.clk{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:.85rem}
+.tab.homeb{margin-inline-start:auto;background:var(--accent);color:#fff;border-color:var(--accent)}.tab.homeb::before{display:none}
+.lay>.side{order:1}.lay>main{order:2}.lay>.side2{order:3}
+@media (max-width:860px){.lay{grid-template-columns:minmax(0,1fr)!important}.lay>*{min-width:0}.lay>.side{order:1}.lay>.side2{order:2}.lay>main{order:3}}
+.side h3.mh{margin:0 0 4px;padding:9px 10px;border-radius:14px;color:#fff;text-align:center;font-size:1rem;font-weight:900;letter-spacing:.2px}
+.mh1{background:linear-gradient(135deg,#6741d9,#9c36b5)}.mh2{background:linear-gradient(135deg,#0b7285,#087f5b)}
+.homebig,.tab.homeb{background:linear-gradient(135deg,#ffd43b,#fab005)!important;color:#3d2c00!important;border:2px solid #f08c00!important;font-weight:900!important;font-size:1.08rem!important;box-shadow:0 4px 12px rgba(250,176,5,.35)}
+.homebig{display:block;width:100%;padding:12px 10px;border-radius:16px;cursor:pointer;font-family:inherit;margin-bottom:6px}
+.homebig.on{outline:3px solid #7a4a00}.tab.homeb{padding:10px 22px!important}
+.top{padding:12px 20px;margin-bottom:12px;align-items:flex-start}.top .co{width:min(320px,100%);align-self:center}
+.topL{display:flex;flex-direction:column;gap:8px;align-items:flex-end;margin-inline-start:auto}
+.topL .tools{justify-content:flex-end}
+.tabs.intop{margin:0;justify-content:flex-end;gap:6px}
+.tabs.intop .tab{padding:6px 14px;font-size:.92rem;border-color:rgba(255,255,255,.55)}
+.tabs.intop .tab:not(.on):not(.homeb){color:#1f1f33;background:#fff}
+.tabs.intop .tab.homeb{padding:8px 20px!important}
+@media (max-width:860px){.topL{align-items:stretch;margin:0;width:100%}.topL .tools,.tabs.intop{justify-content:flex-start}}
 </style>
 </head>
 <body>
@@ -231,6 +253,8 @@ const rLog=()=>{const A=(AUD||[]).filter(r=>(!audU||r.email===audU)&&(!audB||r.b
 const rHome=()=>{const m=CALC(br,yr,mi),R=m.rev,p=v=>R?+(v/R).toFixed(4):'',row=(n,v)=>[n,+(+v).toFixed(2),p(v)];return[['البند','المبلغ','النسبة إلى إجمالي الإيرادات'],row('إجمالي الإيرادات',R),row('الكاش الفعلي',m.cash),row('الشبكة (الموازنة)',m.net),...DL.map(([k,n])=>row('إيرادات '+n,m.dl[k])),row('تكلفة المبيعات',m.costT),row('المصروفات التشغيلية',m.ops),row('الرواتب',m.sal),row('مصروفات أخرى',m.oe),row('المصروفات النقدية الغذائية',m.ex.fi+m.ex.fn),row('المصروفات النقدية الأخرى',m.ex.pi+m.ex.pn),row('صافي الدخل (بدون الإهلاك والإطفاء)',m.ni0)]};
 const rYear=()=>[['الشهر','الإيرادات','الكاش','الشبكة','شركات التوصيل','التكاليف التشغيلية','تكلفة المبيعات'],...yearSeries().map(d=>[d.n,+d.rev.toFixed(2),+d.cash.toFixed(2),+d.net.toFixed(2),+d.del.toFixed(2),+d.op.toFixed(2),+d.cost.toFixed(2)])];
 function xlAll(M){const L=[['قائمة الدخل',rInc()],['مقارنة الشهور',rAnaI()]];if(M)L.unshift(['المبيعات',rSales(M)],['الفواتير',rInv(M)]);return xlm('تقرير شامل',L)}
+const OPSN=['sales','exp'];
+const clkTxt=()=>{try{return new Date().toLocaleString('ar-EG-u-nu-latn',{timeZone:'Asia/Riyadh',weekday:'long',year:'numeric',month:'long',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'})}catch(e){return new Date().toLocaleString()}};
 const NAV=[['sales','تفاصيل المبيعات','📋','#1971c2'],['exp','المصروفات التشغيلية','🧾','#087f5b'],['inc','قائمة الدخل','📑','#7a4f2e'],['ana','التحليل','📈','#a61e4d']];
 let ana=null,EF='all';
 const IN=(p,v,t)=>`<input data-b="${p}" type="${t||'number'}"${t?'':' step="any" inputmode="decimal"'} value="${t?esc(v):(has(v)?+(+v).toFixed(2):'')}">`;
@@ -495,9 +519,8 @@ const PAGES={users:pgUsers,log:pgLog,cmp:pgCmp,home:pgHome,sales:pgSalesL,exp:pg
 function build(){
  if(SBON){if(RECOV)return recUI();if(loading)return`<div class="card"><p>⏳ جارٍ التحميل…</p></div>`;if(!ME)return loginUI();if(!ME.role)return pendingUI();if(!S.branches.length)return`<div class="card"><p>لا توجد فروع مرتبطة بحسابك. تواصل مع المدير.</p>${HDR()}</div>`}
  const rv=i=>CALC(br,yr,i).rev;
- return`<header class="top"><input class="co" data-b="co" value="${esc(S.company)}" aria-label="اسم الشركة"${SBON&&ME.role!=='admin'?' readonly':''}><div class="tools"><button class="btn${pg==='home'?' on':''}" data-go="home">🏠 الرئيسية</button><select class="btn" data-b="yr" aria-label="السنة">${[2025,2026,2027,2028].map(y=>`<option value="${y}"${y===yr?' selected':''}>${y}</option>`).join('')}</select>${HDR()}</div></header>
- <nav class="tabs">${S.branches.map((b,i)=>`<button class="tab${b===br?' on':''}" style="--c:${BCOL[i%6]}" data-br="${esc(b)}">${esc(b)}</button>`).join('')}${TABX()}</nav>
- <div class="lay"><aside class="side"><h3>📂 القوائم</h3><div class="sg">${[['home','الرئيسية','🏠','var(--accent)'],...NAVX()].map(([g,t,ic,c])=>`<button class="sn${pg===g?' on':''}" style="--c:${c}" data-go="${g}"><span>${ic}</span>${t}</button>`+(g==='exp'&&pg==='exp'?`<div class="ssub"><button class="sn2${EF==='food'?' on':''}" data-ef="food">🍽 مصروفات غذائية</button><button class="sn2${EF==='petty'?' on':''}" data-ef="petty">🧩 مصروفات أخرى</button><button class="sn2${EF==='all'?' on':''}" data-ef="all">الكل</button></div>`:'')).join('')}</div><h3>📅 الشهور</h3><div class="sg sm">${AR.map((n,i)=>`<button class="mb${i===mi?' on':''}" style="--h:${i*30}" data-mo="${i}"><span>${n}</span><small>${V(rv(i)>0?kf(rv(i)):'—')}</small></button>`).join('')}</div></aside><main>${PAGES[pg]()}<p class="note">${esc(msg)||(SBON?'البيانات محفوظة على السيرفر وتظهر لكل مستخدم حسب صلاحيته.':'البيانات تُحفظ في هذا المتصفح فقط.')}</p>${diagTxt?`<pre class="alert" style="white-space:pre-wrap">${esc(diagTxt)}</pre>`:''}</main></div>`;
+ return`<header class="top"><input class="co" data-b="co" value="${esc(S.company)}" aria-label="اسم الشركة"${SBON&&ME.role!=='admin'?' readonly':''}><div class="topL"><div class="tools"><span class="btn clk" id="clk">🕒 ${clkTxt()}</span><button class="btn" data-act="xlAll" title="تصدير كل الأقسام Excel">📤 تصدير Excel</button><select class="btn" data-b="yr" aria-label="السنة">${Array.from({length:12},(_,k)=>2024+k).map(y=>`<option value="${y}"${y===yr?' selected':''}>${y}</option>`).join('')}</select>${HDR()}</div><nav class="tabs intop">${S.branches.map((b,i)=>`<button class="tab${b===br?' on':''}" style="--c:${BCOL[i%6]}" data-br="${esc(b)}">${esc(b)}</button>`).join('')}${TABX()}<button class="tab homeb" data-go="home">🏠 الرئيسية</button></nav></div></header>
+ <div class="lay"><aside class="side"><button class="homebig${pg==='home'?' on':''}" data-go="home">🏠 الرئيسية</button><h3 class="mh mh1">🛠 القوائم التشغيلية</h3><div class="sg">${NAVX().filter(x=>OPSN.includes(x[0])).map(([g,t,ic,c])=>`<button class="sn${pg===g?' on':''}" style="--c:${c}" data-go="${g}"><span>${ic}</span>${t}</button>`+(g==='exp'&&pg==='exp'?`<div class="ssub"><button class="sn2${EF==='food'?' on':''}" data-ef="food">🍽 مصروفات غذائية</button><button class="sn2${EF==='petty'?' on':''}" data-ef="petty">🧩 مصروفات أخرى</button><button class="sn2${EF==='all'?' on':''}" data-ef="all">الكل</button></div>`:'')).join('')}</div><h3>📅 الشهور</h3><div class="sg sm">${AR.map((n,i)=>`<button class="mb${i===mi?' on':''}" style="--h:${i*30}" data-mo="${i}"><span>${n}</span><small>${V(rv(i)>0?kf(rv(i)):'—')}</small></button>`).join('')}</div></aside><main>${PAGES[pg]()}<p class="note">${esc(msg)||(SBON?'البيانات محفوظة على السيرفر وتظهر لكل مستخدم حسب صلاحيته.':'البيانات تُحفظ في هذا المتصفح فقط.')}</p>${diagTxt?`<pre class="alert" style="white-space:pre-wrap">${esc(diagTxt)}</pre>`:''}</main><aside class="side side2"><h3 class="mh mh2">📊 قوائم التحليل</h3><div class="sg">${NAVX().filter(x=>!OPSN.includes(x[0])).map(([g,t,ic,c])=>`<button class="sn${pg===g?' on':''}" style="--c:${c}" data-go="${g}"><span>${ic}</span>${t}</button>`+(g==='exp'&&pg==='exp'?`<div class="ssub"><button class="sn2${EF==='food'?' on':''}" data-ef="food">🍽 مصروفات غذائية</button><button class="sn2${EF==='petty'?' on':''}" data-ef="petty">🧩 مصروفات أخرى</button><button class="sn2${EF==='all'?' on':''}" data-ef="all">الكل</button></div>`:'')).join('')}</div></aside></div>`;
 }
 const app=$('#root');
 let dq=[],draft=null;
@@ -1021,6 +1044,7 @@ function pgLog(){
 
 boot();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+setInterval(()=>{const e=document.getElementById('clk');if(e)e.textContent='🕒 '+clkTxt()},1000);
 </script>
 </body>
 </html>
