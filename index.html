@@ -592,7 +592,7 @@ function jrnCard(P,m,b){
  const tn=P.rows.reduce((a,r)=>a+(r.net>0?r.net:0),0);if(tn)L2.push(acc(0,1,'البنك أو الصندوق',tn));
  const tb=(L,t)=>{const D=L.filter(x=>x.d).reduce((a,x)=>a+x.a,0),C=L.filter(x=>x.c).reduce((a,x)=>a+x.a,0);return`<h3>${t}</h3>${L.length?TB(TH('الحساب')+TH('مدين','b')+TH('دائن','d'),L.map(x=>`<tr class="jt"><td>${x.d?'من ح/ ':'&nbsp;&nbsp;&nbsp;&nbsp;إلى ح/ '}${esc(x.n)}</td><td class="am">${x.d?money(x.a):''}</td><td class="am">${x.c?money(x.a):''}</td></tr>`).join(''),`<tfoot><tr><td>الإجمالي ${Math.abs(D-C)<0.02?'✔ متوازن':'⚠ غير متوازن'}</td><td>${money(D)}</td><td>${money(C)}</td></tr></tfoot>`):'<p class="hint">مفيش مبالغ.</p>'}`};
  const neg=P.rows.filter(r=>r.net<0);
- return`<div style="margin-top:10px">${tb(L1,`قيد الاستحقاق المقترح (آخر ${AR[mi]})`)}${tb(L2,'قيد التسوية المقترح (عند صرف الرواتب)')}${neg.length?`<div class="warnc">⚠ صافي راتب سالب: ${neg.map(r=>esc(r.e.n)).join('، ')}. راجع السلف أو الخصومات.</div>`:''}<p class="hint">اقتراح للمراجعة بس، ومش بيترحّل لدفترة غير لما تطلب.</p></div>`;
+ return`<div style="margin-top:10px">${tb(L1,`قيد الاستحقاق المقترح (آخر ${AR[mi]})`)}${tb(L2,'قيد التسوية المقترح (عند صرف الرواتب)')}${neg.length?`<div class="warnc">⚠ صافي راتب سالب: ${neg.map(r=>esc(r.e.n)).join('، ')}. راجع السلف أو الخصومات.</div>`:''}<p class="hint">اقتراح للمراجعة بس، تسجّله بنفسك في نظامك المحاسبي.</p></div>`;
 }
 function empCard(){
  const B=S.branches,L=[...EMPS()].sort((a,b)=>B.indexOf(a.b)-B.indexOf(b.b));
