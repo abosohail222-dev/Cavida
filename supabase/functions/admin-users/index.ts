@@ -29,9 +29,10 @@ Deno.serve(async (req) => {
     if (!u?.user) return json({ error: 'غير مصرّح' }, 401);
 
     // 2) هل هو مدير؟ (نقرأ دوره من قاعدة البيانات، لا من الطلب)
+    const { data: role } = await caller.rpc('my_role');
+    if (role !== 'admin') return json({ error: 'هذه العملية للمدير فقط' }, 403);
+    const me = { email: u.user.email ?? null };
     const admin = createClient(url, svc);
-    const { data: me } = await admin.from('profiles').select('role,email').eq('id', u.user.id).single();
-    if (me?.role !== 'admin') return json({ error: 'هذه العملية للمدير فقط' }, 403);
 
     const b = await req.json();
     const log = (action: string, detail: unknown, branch_id: string | null = null) =>
