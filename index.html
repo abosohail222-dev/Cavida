@@ -238,7 +238,7 @@ function seed(){
    M.sal=[{n:'عمالة خارجية',a:1500}];if(b==='الجوافة')M.ot=[{e:'a3',od:2,oh:'',bon:200,ad:'',ah:'',oth:'',note:'تغطية إجازة'},{e:'a4',od:'',oh:'',bon:'',ad:1,ah:'',oth:'',note:'غياب'}],M.adv=[{e:'a2',ty:'m',a:500,d:`2026-${String(m+1).padStart(2,'0')}-10`,k:'',sd:'',x:''}];M.dep=Math.round(8000*sc);M.wb=Math.round(135*sc);M.wk=Math.round(250*sc)})});
 }
 function load(){try{const s=localStorage.getItem(LS);if(s){S=JSON.parse(s);if(S.items&&!S.bi){S.bi={};S.branches.forEach(b=>{S.bi[b]=S.items.map(i=>({...i}))});delete S.items}return}}catch(e){}seed()}
-function save(){if(SBON){if(!RO){DIRTY=true;updSave()}return}try{localStorage.setItem(LS,JSON.stringify(S,(k,v)=>k[0]==='_'?undefined:v))}catch(e){}}
+function save(){if(SBON){if(!RO||BKU()){DIRTY=true;updSave()}return}try{localStorage.setItem(LS,JSON.stringify(S,(k,v)=>k[0]==='_'?undefined:v))}catch(e){}}
 function price(b,y,m,it){
  for(let k=0;k<12;k++){let mm=m-k,yy=y;while(mm<0){mm+=12;yy--}const M=S.mo[`${b}|${yy}|${mm}`];if(!M||!M.pur)continue;let q=0,a=0;M.pur.forEach(v=>v.lines.forEach(l=>{if(l.i===it.id){q+=num(l.q);a+=num(l.a)}}));if(q>0&&a>0)return a/q}
  return it.p;
@@ -264,7 +264,7 @@ function calc1(b,y,m){
  r.sk=has(M.sk)?+M.sk:0;r.sb=has(M.sb)?+M.sb:0;r.hs=(has(M.sk)||has(M.sb))?1:0;
  M.inv.forEach(v=>{r.ex[(v.t==='food'?'f':'p')+(v.hi?'i':'n')]+=num(v.tot)});
  r.exT=r.ex.fi+r.ex.fn+r.ex.pi+r.ex.pn;
- r.bk={fi:0,fn:0,pi:0,pn:0};r.bkCl={};(M.bk||[]).forEach(v=>{const a=num(v.tot);r.bk[(v.t==='food'?'f':'p')+(v.hi?'i':'n')]+=a;if(v.t!=='food'){const c=String(v.cl||'').trim()||'غير مصنف';r.bkCl[c]=(r.bkCl[c]||0)+a}});r.bkT=r.bk.fi+r.bk.fn+r.bk.pi+r.bk.pn;r.bkP=r.bk.pi+r.bk.pn;
+ r.bk={fi:0,fn:0,pi:0,pn:0};r.bkCl={};bkOf(b,y,m).forEach(v=>{const a=num(v.tot);r.bk[(v.t==='food'?'f':'p')+(v.hi?'i':'n')]+=a;if(v.t!=='food'){const c=String(v.cl||'').trim()||'غير مصنف';r.bkCl[c]=(r.bkCl[c]||0)+a}});r.bkT=r.bk.fi+r.bk.fn+r.bk.pi+r.bk.pn;r.bkP=r.bk.pi+r.bk.pn;
  r.cost={bean:0,kit:0,wh:0};r.costT=num((M.op||{}).cos);const OP=M.op||{},DX=M.dx||{};{const P=payroll(b,y,m);r.salP=P.T.exp;r.salM=M.sal.reduce((a,x)=>a+num(x.a),0);r.salA=r.salP+r.salM;r.opSal=has(OP.sal)?num(OP.sal):r.salA};r.opRent=num(OP.rent);r.opUtil=num(OP.util);r.dx={};DL.forEach(([k])=>{r.dx[k]=num(DX[k])});r.opDel=DL.reduce((a,[k])=>a+r.dx[k],0);r.xi=0;r.xe=0;(M.xo||[]).forEach(x=>{if(x.k==='i')r.xi+=num(x.a);else r.xe+=num(x.a)});r.rev+=r.xi;r.opT=r.opSal+r.opRent+r.opUtil+r.opDel+r.xe+r.ex.pi+r.ex.pn+(r.bkP||0);r.fd=0;r.nf=0;r.sal=r.opSal;r.ops=r.opT-r.opSal;r.oe=0;r.oi=0;r.dep=0;r.expAll=r.costT+r.opT+r.nf;r.ni0=r.rev-r.expAll;r.ni=r.ni0;
  return r;
 }
@@ -302,8 +302,8 @@ const rYear=()=>[['الشهر','الإيرادات','الكاش','الشبكة',
 const rSal=(b=br)=>{const P=payroll(b,yr,mi),R=[['م','الاسم','المسمى الوظيفى','عدد ساعات العمل','الراتب الاساسى','الراتب الاجمالى','الأجر اليومى','أجر الساعة','عدد أيام الاضافى','قيمة الاضافى','عدد ساعات الاضافى','قيمة الساعات الاضافى','المكافأت','عدد أيام الغياب','قيمة الغياب','عدد ساعات الغياب','قيمة ساعات الغياب','السلف والمسحوبات','الخصم','اجمالى المستحق','اجمالى المستقطع','صافى الراتب','ملاحظات']],q=v=>+(+v||0).toFixed(2);P.rows.forEach((r,i)=>R.push([i+1,r.e.n,r.e.t||'',num(r.e.h),q(r.bs),q(r.gs),q(r.dly),q(r.hr),num(r.p.od),q(r.ov),num(r.p.oh),q(r.oh),q(r.bon),num(r.p.ad),q(r.ab),num(r.p.ah),q(r.abh),q(r.adv),q(r.oth),q(r.due),q(r.ded),q(r.net),r.p.note||'']));const T=P.T;R.push(['','الاجمالى','','',q(T.bs),q(T.gs),'','','',q(T.ov),'',q(T.oh),q(T.bon),'',q(T.ab),'',q(T.abh),q(T.adv),q(T.oth),q(T.due),q(T.ded),q(T.net),'']);mo(b,yr,mi).sal.forEach(x=>R.push(['',x.n||'أجور أخرى','','','','','','','','','','','','','','','','','',num(x.a),'',num(x.a),'']));return R};
 const rOT=()=>{const M=mo(br,yr,mi),nm=id=>((EMPS().find(z=>z.id===id))||{}).n||'';return[['اسم الموظف','الاضافى باليوم','الاضافى بالساعة','المكافآت','الغياب باليوم','الغياب بالساعة','خصميات اخرى','ملاحظات'],...M.ot.map(o=>[nm(o.e),num(o.od),num(o.oh),num(o.bon),num(o.ad),num(o.ah),num(o.oth),o.note||''])]};
 const rAdv=M=>[['اسم الموظف','نوع السلفة','قيمة السلفة','تاريخ السلفة','عدد الأقساط','تاريخ الاقتطاع','ملاحظات'],...M.adv.map(v=>{const e=EMPS().find(x=>x.id===v.e);return[e?e.n:(v.n||''),v.ty==='i'?'أقساط':'شهرية',num(v.a),v.d||'',v.ty==='i'?num(v.k):1,v.ty==='i'?(v.sd||''):`${yr}-${String(mi+1).padStart(2,'0')}-${new Date(yr,mi+1,0).getDate()}`,v.x||'']})];
-function xlAll(M){const L=[['قائمة الدخل',rInc()],['مقارنة الشهور',rAnaI()]];if(M)L.unshift(['المبيعات',rSales(M)],['الفواتير',rInv(M)],['المصروفات البنكية',rBank(M)]);return xlm('تقرير شامل',L)}
-const OPSN=['sales','exp','sal','adv','ot'];
+function xlAll(M){const L=[['قائمة الدخل',rInc()],['مقارنة الشهور',rAnaI()]];if(M)L.unshift(['المبيعات',rSales(M)],['الفواتير',rInv(M)],['المصروفات البنكية',rBank()]);return xlm('تقرير شامل',L)}
+const OPSN=['sales','exp','bankx','sal','adv','ot'];
 const clkTxt=()=>{try{return new Date().toLocaleString('ar-EG-u-nu-latn',{timeZone:'Asia/Riyadh',weekday:'long',year:'numeric',month:'long',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'})}catch(e){return new Date().toLocaleString()}};
 const NAV=[['sales','تفاصيل المبيعات','📋','#1971c2'],['exp','المصروفات التشغيلية','🧾','#087f5b'],['sal','الرواتب','👥','#6741d9'],['adv','سلف الموظفين','💸','#9c36b5'],['ot','الإضافي والخصومات','⏱️','#e67700'],['inc','قائمة الدخل','📑','#7a4f2e'],['ana','التحليل','📈','#a61e4d']];
 let ana=null,EF='all';
@@ -382,19 +382,25 @@ const KEYUI=()=>SBON?'':`<details class="fm" style="display:block"><summary styl
 const costForm=()=>`<div class="card wr"><h3>🧾 تسجيل فاتورة كتكلفة فقط (بدون بنود)</h3><p class="hint">للفواتير التي لا تريد تفصيل أصنافها: تُسجَّل بتاريخها ورقمها ومبلغها شامل الضريبة، وتُحتسب مباشرة ضمن تكلفة مبيعات القسم المختار في هذا الشهر، ولا تؤثر على كميات الجرد.</p><div class="fm"><label>القسم<select id="cf_t"><option value="bean">البن</option><option value="wh">أصناف المستودع</option><option value="kit">منتجات المطبخ</option></select></label><label>التاريخ<input id="cf_d" type="date" value="${today()}01"></label><label>رقم الفاتورة<input id="cf_n" type="text"></label><label>المورد<input id="cf_s" type="text"></label><label>المبلغ شامل الضريبة<input id="cf_a" type="number" step="any"></label><label>الضريبة<input id="cf_x" type="number" step="any"></label><label>المرفق (اختياري)<input id="cf_f" type="file" accept="application/pdf,image/*"></label>${btn('addCost','＋ تسجيل كتكلفة')}</div></div>`;
 const upCard=()=>RO?'':`<div class="card wr" style="border-top:6px solid #c2255c"><h3>📲 رفع فاتورة</h3><div class="fm"><label>تصنيف الفاتورة<select id="upc"><option value="auto">تلقائي (يقرؤها Claude من بنودها)</option><option value="food">غذائية</option><option value="petty">أخرى</option></select></label><label class="pick">📷 تصوير فاتورة<input type="file" accept="image/*" capture="environment" data-up hidden></label><label class="pick">⬆ اختيار ملف (صورة أو PDF)<input type="file" accept="application/pdf,image/*" data-up hidden></label></div><p class="hint">تُقرأ الفاتورة فور رفعها ويظهر سطرها مباشرة في هذه الصفحة وفي الرئيسية وقائمة الدخل. إن كان الملف يحوي عدة فواتير يُنشأ سطر لكل فاتورة. راجع الأرقام والتصنيف، ويمكنك تعديلهما من السطر.</p></div>`;
 const chk=v=>{if(!v.hi)return'';if(v.inc)return'⚠ قد تكون ممتدة على صفحات أخرى، راجع الإجمالي';const t=num(v.tot),x=num(v.tax);if(v.ai&&!t)return'⚠ لم يُقرأ الإجمالي';if(t>0&&x>0&&Math.abs(x-t*15/115)>Math.max(1,t*.01))return'⚠ راجع الضريبة (ليست 15%)';return v.ai?'✅ قُرئت من الملف':''};
-const bkAll=()=>{const z=new Set();Object.values(S.mo||{}).forEach(M=>(M.bk||[]).forEach(v=>{const c=String(v.cl||'').trim();if(c)z.add(c)}));return[...z].sort((a,b)=>a.localeCompare(b,'ar'))};
+const bkAll=()=>[...new Set(BKS().map(r=>String(r.cl||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar'));
 function pgBank(){
- if(br===ALL)return ph('🏦 المصروفات البنكية')+needBr();
- const M=mo(br,yr,mi),m=calc1(br,yr,mi),sel=(i,f,a)=>`<select data-b="bk:${i}:${f}">${a.map(([v,t,on])=>`<option value="${v}"${on?' selected':''}>${t}</option>`).join('')}</select>`;
- const row=(v,i)=>`<tr${v.t!=='food'&&!String(v.cl||'').trim()?' class="over"':''}><td>${IN(`bk:${i}:d`,v.d,'date')}</td><td>${IN(`bk:${i}:ds`,v.ds,'text')}</td><td>${sel(i,'t',[['food','غذائية',v.t==='food'],['petty','غير غذائية',v.t!=='food']])}</td><td>${v.t==='food'?'<small>غذائية</small>':IN(`bk:${i}:cl`,v.cl||'','text').replace('<input','<input list="bkcl" placeholder="اكتب التصنيف"')}</td><td>${sel(i,'hi',[['1','بفاتورة',v.hi],['0','بدون فاتورة',!v.hi]])}</td><td>${v.hi?IN(`bk:${i}:no`,v.no,'text'):'—'}</td><td>${IN(`bk:${i}:tot`,v.tot)}</td><td>${v.hi?IN(`bk:${i}:tax`,v.tax):'—'}</td><td><button class="del" data-act="delBk:${i}">🗑</button></td></tr>`;
- const h=TH('التاريخ')+TH('البيان / المورد')+TH('النوع')+TH('التصنيف (لغير الغذائية)','b')+TH('الفاتورة')+TH('رقم الفاتورة')+TH('المبلغ (شامل الضريبة)','a')+TH('الضريبة','d')+TH('');
- const rows=M.bk.map(row).join('')||'<tr><td colspan="9">مفيش مصروفات بنكية الشهر ده.</td></tr>';
- const ft=M.bk.length?`<tfoot><tr><td>الإجمالي</td><td>${M.bk.length} مصروف</td><td></td><td></td><td></td><td></td><td>${V(money(m.bkT))}</td><td></td><td></td></tr></tfoot>`:'';
+ const all=br===ALL,L=(all?S.branches.flatMap(b=>bkOf(b,yr,mi)):bkOf(br,yr,mi)).slice().sort((a,b)=>String(a.d).localeCompare(String(b.d))),adm=isAdm(),ed=BKU()&&(!SBON||ME.role!=='manager');
+ const m=all?CALC(ALL,yr,mi):calc1(br,yr,mi);
+ const sel=(r,f,a,dis)=>`<select data-bk="${r.id}:${f}"${dis?' disabled':''}>${a.map(([v,t,on])=>`<option value="${v}"${on?' selected':''}>${t}</option>`).join('')}</select>`;
+ const inp=(r,f,v,t,dis,x)=>`<input data-bk="${r.id}:${f}" type="${t||'number'}"${t?'':' step="any" inputmode="decimal"'} value="${esc(v??'')}"${dis?' disabled':''}${x||''}>`;
+ const row=r=>{const c=bkCan(r),nof=r.hi&&!r.f,uncl=r.t!=='food'&&!String(r.cl||'').trim();
+  const att=r.f?`<button class="back" data-act="bkView:${r.id}">📎 ${esc(r.fn||'عرض')}</button>`:'';
+  const up=c&&ed?`<label class="ck">${r._busy?'⏳ جارٍ القراءة…':(r.f?'🔁 استبدال':'📷 إرفاق')}<input type="file" accept="application/pdf,image/*" data-bkatt="${r.id}" hidden></label>`:'';
+  return`<tr${nof||(adm&&uncl)?' class="over"':''}><td>${r.ok?'<span class="st" style="background:#2f9e44">✔ معتمد</span>':'<span class="st" style="background:#e8590c">🆕 جديد</span>'}</td><td>${inp(r,'d',r.d,'date',!c)}</td><td>${sel(r,'b',S.branches.map(b=>[b,b,b===r.b]),!c)}</td><td>${inp(r,'ds',r.ds,'text',!c,' placeholder="البيان / المورد"')}</td><td>${inp(r,'tot',r.tot,'',!c)}</td><td>${sel(r,'hi',[['1','بفاتورة',r.hi],['0','بدون فاتورة',!r.hi]],!c)}</td><td>${r.hi?inp(r,'no',r.no,'text',!c):'—'}</td><td>${r.hi?inp(r,'tax',r.tax,'',!c):'—'}</td><td style="white-space:nowrap">${att} ${up}${nof?'<div><small>⚠ لازم مرفق</small></div>':''}${r._err?`<div class="alert">${esc(r._err)}</div>`:''}</td><td>${sel(r,'t',[['','— لسه —',!r.t],['food','غذائية',r.t==='food'],['petty','غير غذائية',r.t==='petty']],!adm)}</td><td>${r.t==='food'?'<small>غذائية</small>':inp(r,'cl',r.cl,'text',!adm,' list="bkcl" placeholder="'+(adm?'اكتب التصنيف':'الأدمن بيصنفها')+'"')}</td><td style="white-space:nowrap">${adm?btn((r.ok?'bkUn:':'bkOk:')+r.id,r.ok?'↩ فك الاعتماد':'✔ اعتماد'):''} ${c&&ed?`<button class="del" data-act="delBk:${r.id}">🗑</button>`:''}</td></tr>`};
+ const h=TH('الحالة')+TH('التاريخ')+TH('الفرع')+TH('البيان / المورد')+TH('المبلغ (شامل الضريبة)','a')+TH('الفاتورة')+TH('رقم الفاتورة')+TH('الضريبة','d')+TH('المرفق')+TH('النوع','b')+TH('التصنيف','b')+TH('');
+ const tot=L.reduce((a,r)=>a+num(r.tot),0),pend=L.filter(r=>!r.ok).length;
+ const ft=L.length?`<tfoot><tr><td></td><td>الإجمالي</td><td></td><td>${L.length} مصروف${pend?` (${pend} جديد)`:''}</td><td>${V(money(tot))}</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr></tfoot>`:'';
  const K=bkKeys(m),cls=K.length?`<div class="card"><h3>📊 غير الغذائية حسب التصنيف (بتروح قائمة الدخل كده)</h3>${TB(TH('التصنيف')+TH('المبلغ','a'),K.map(c=>`<tr${c==='غير مصنف'?' class="over"':''}><td>${esc(c)}</td><td>${V(money(m.bkCl[c]))}</td></tr>`).join(''),`<tfoot><tr><td>الإجمالي</td><td>${V(money(m.bkP))}</td></tr></tfoot>`)}</div>`:'';
- const add=RO?'':`${btn('addBk:petty0','＋ مصروف بنكي')} `;
- return ph(`🏦 المصروفات البنكية: ${AR[mi]} ${yr}`,add+btn('xlBk','⬇ Excel')+' ')+`<div class="g4">${[['غذائية بفاتورة','fi','#2f9e44'],['غذائية بدون فاتورة','fn','#74b816'],['غير غذائية بفاتورة','pi','#e8590c'],['غير غذائية بدون فاتورة','pn','#f08c00']].map(([n,k,c])=>bx(n,money(m.bk[k]),undefined,c,'🏦')).join('')}${bx('الإجمالي',money(m.bkT),undefined,'#1864ab','💳')}</div><div class="card"><p class="hint">المصروفات اللي اتصرفت من البنك. اختار النوع والفاتورة لكل سطر، ولغير الغذائية اكتب التصنيف في خانته (زي صيانة، مطبوعات، عمولات بنكية…)، والتصنيفات اللي كتبتها قبل كده بتطلعلك تختار منها. غير الغذائية بتدخل قائمة الدخل سطر لكل تصنيف، والغذائية مش بتدخل قائمة الدخل (تكلفة المبيعات بتتدخل شهري).</p><datalist id="bkcl">${bkAll().map(c=>`<option value="${esc(c)}">`).join('')}</datalist>${TB(h,rows,ft)}${RO?'':`<p>${btn('addBk:petty0','＋ مصروف بنكي')}</p>`}</div>${cls}`;
+ const add=ed?btn('addBk','＋ مصروف بنكي')+' ':'';
+ const who=!SBON?'':ME.role==='manager'?'بتشوف هنا المصروفات البنكية بتاعة فرعك (عرض بس).':adm?'السطور الجديدة عليها «🆕 جديد». حدد النوع واكتب التصنيف لغير الغذائية، وبعدين دوس «✔ اعتماد». السطر المعتمد بيتقفل قدام اللي سجله.':ed?'سجّل المصروفات اللي اتصرفت من البنك. أي مصروف «بفاتورة» لازم يكون ليه مرفق (صورة أو PDF). التعديل والمسح متاحين لحد ما الأدمن يعتمد السطر.':'';
+ return`<div data-bk-ok>`+ph(`🏦 المصروفات البنكية${all?' — كل الفروع':''}: ${AR[mi]} ${yr}`,add+btn('xlBk','⬇ Excel')+' ')+`<div class="g4">${[['غذائية بفاتورة','fi','#2f9e44'],['غذائية بدون فاتورة','fn','#74b816'],['غير غذائية بفاتورة','pi','#e8590c'],['غير غذائية بدون فاتورة','pn','#f08c00']].map(([n,k,c])=>bx(n,money((m.bk||{})[k]||0),undefined,c,'🏦')).join('')}${bx('الإجمالي',money(m.bkT||0),undefined,'#1864ab','💳')}</div><div class="card"><p class="hint">${who} غير الغذائية بتدخل قائمة الدخل سطر لكل تصنيف، والغذائية مش بتدخل قائمة الدخل (تكلفة المبيعات بتتدخل شهري). اللي لسه ماتحددش نوعه بيتحسب «غير مصنف» لحد ما يتصنف.</p><datalist id="bkcl">${bkAll().map(c=>`<option value="${esc(c)}">`).join('')}</datalist>${TB(h,L.map(row).join('')||'<tr><td colspan="12">مفيش مصروفات بنكية الشهر ده.</td></tr>',ft)}${ed?`<p>${btn('addBk','＋ مصروف بنكي')}</p>`:''}</div>${cls}</div>`;
 }
-const rBank=M=>[['التاريخ','البيان / المورد','النوع','الفاتورة','رقم الفاتورة','المبلغ شامل الضريبة','الضريبة','التصنيف'],...M.bk.map(v=>[v.d||'',v.ds||'',v.t==='food'?'غذائية':'غير غذائية',v.hi?'بفاتورة':'بدون فاتورة',v.hi?(v.no||''):'',num(v.tot),v.hi?num(v.tax):'',v.t==='food'?'':(String(v.cl||'').trim()||'غير مصنف')])];
+const rBank=()=>[['التاريخ','الفرع','البيان / المورد','المبلغ شامل الضريبة','الفاتورة','رقم الفاتورة','الضريبة','النوع','التصنيف','الحالة'],...(br===ALL?S.branches.flatMap(b=>bkOf(b,yr,mi)):bkOf(br,yr,mi)).map(v=>[v.d||'',v.b,v.ds||'',num(v.tot),v.hi?'بفاتورة':'بدون فاتورة',v.hi?(v.no||''):'',v.hi?num(v.tax):'',v.t==='food'?'غذائية':v.t==='petty'?'غير غذائية':'',v.t==='food'?'':(String(v.cl||'').trim()||'غير مصنف'),v.ok?'معتمد':'جديد'])];
 function pgExp(){
  if(EF==='bank')return pgBank();
  if(br===ALL)return ph('🧾 المصروفات التشغيلية')+needBr();
@@ -467,6 +473,24 @@ function anaSplit(){
   const rowR=`<tr><td><b>نسبة التكلفة إلى المبيعات</b></td><td>${pct(cc,cs)}</td>${C.map(m=>m.rev>0&&m.hs&&m[sk]?`<td>${pct(m.cost[t],m[sk])}<small>${dif(cr,m.cost[t]/m[sk]*100,true,true)}</small></td>`:'<td>—</td>').join('')}</tr>`;
   return`<div class="card" style="border-top:6px solid ${c}"><h3>${ic} مقارنة ${n}: ${AR[mi]} ${yr} مع الشهور المختارة</h3>${TB(TH('البند')+TH(AR[mi]+' '+yr+' (الحالي)','b')+sel.map(k=>TH(mAt(k).l,'a')).join(''),rowS+rowC+rowR)}<p class="hint">تحت كل شهر سابق: الزيادة أو النقص في الشهر الحالي مقارنة بذلك الشهر، بالمبلغ والنسبة. زيادة المبيعات باللون الأخضر وزيادة التكلفة بالأحمر.</p></div>`};
  return`<h3 style="color:#14121f;margin:6px 4px">☕🥐 تقسيم المبيعات والتكلفة: ${AR[mi]} ${yr}</h3>${warn}<div class="g2">${CATS.map(box).join('')}</div>${wh}<div class="card"><h3>📊 اختر الشهور السابقة للمقارنة</h3>${picks}</div>${sel.length?CATS.map(tbl).join(''):'<div class="card"><p class="hint">اختر شهراً سابقاً واحداً على الأقل.</p></div>'}`;
+}
+/* ===== المصروفات البنكية (جدول مستقل) ===== */
+let BKD=new Set(),BKX=[],SNAPB=null;
+const BKS=()=>S.bkr||(S.bkr=[]);
+const ymOf=d=>{const x=String(d||'').match(/^(\d{4})-(\d{2})/);return x?[+x[1],+x[2]-1]:[null,null]};
+const bkOf=(b,y,m)=>BKS().filter(r=>{const[yy,mm]=ymOf(r.d);return r.b===b&&yy===y&&mm===m});
+const BKU=()=>!SBON||!!(ME&&(ME.role==='admin'||(ME.role==='owner'&&ME.bank_entry)));
+const bkCan=r=>isAdm()||(BKU()&&!r.ok);
+const bkRow=r=>({branch_id:BID[r.b],d:r.d,ds:r.ds||'',amount:num(r.tot),hi:!!r.hi,inv_no:r.hi?(r.no||null):null,tax:r.hi&&has(r.tax)&&r.tax!==''?num(r.tax):null,file_path:r.f||null,file_name:r.fn||null,t:r.t||null,cl:String(r.cl||'').trim()||null,approved:!!r.ok});
+const bkFrom=x=>({id:x.id,b:BNAME[x.branch_id]||'',d:x.d,ds:x.ds||'',tot:+x.amount||0,hi:!!x.hi,no:x.inv_no||'',tax:x.tax??'',f:x.file_path||'',fn:x.file_name||'',t:x.t||'',cl:x.cl||'',ok:!!x.approved,at:x.created_at});
+function bkDirty(r){BKD.add(String(r.id));save()}
+async function bkAct(s){
+ const[a,x]=s.split(':'),r=BKS().find(z=>String(z.id)===x);
+ if(a==='bkView'){if(!r||!r.f)return;try{const f=SBON?await DB.download(r.f):await idb.get(r.f);if(f){const l=document.createElement('a');l.href=URL.createObjectURL(f);l.target='_blank';l.rel='noopener';document.body.appendChild(l);l.click();l.remove()}}catch(e){msg='تعذّر فتح المرفق.';render()}return}
+ if(a==='addBk'){if(!BKU()||(SBON&&ME.role==='manager'))return;const b=br===ALL?S.branches[0]:br,nr={id:'n'+uid(),b,d:today()+(()=>{const n=new Date();return n.getFullYear()===yr&&n.getMonth()===mi?String(n.getDate()).padStart(2,'0'):'01'})(),ds:'',tot:'',hi:false,no:'',tax:'',f:'',fn:'',t:'',cl:'',ok:false};BKS().push(nr);bkDirty(nr);return render()}
+ if(!r)return;
+ if(a==='delBk'){if(!bkCan(r)||(SBON&&ME.role==='manager'))return;if(!confirm('مسح المصروف ده؟'))return;S.bkr=BKS().filter(z=>z!==r);if(!String(r.id).startsWith('n'))BKX.push(r.id);BKD.delete(String(r.id));save();return render()}
+ if((a==='bkOk'||a==='bkUn')&&isAdm()){if(a==='bkOk'&&!r.t){msg='حدد نوع المصروف (غذائية / غير غذائية) قبل الاعتماد.';return render()}if(a==='bkOk'&&r.hi&&!r.f){msg='المصروف ده «بفاتورة» ومفيش ليه مرفق.';return render()}r.ok=a==='bkOk';bkDirty(r);return render()}
 }
 const bkKeys=m=>Object.keys((m&&m.bkCl)||{}).sort((a,b)=>a==='غير مصنف'?1:b==='غير مصنف'?-1:a.localeCompare(b,'ar'));
 function incOf(m,M,det,K){
@@ -735,7 +759,7 @@ async function accSave(){
 }
 async function accDel(id){const e=EMPS().find(z=>z.id===id);if(!e||!e.uid)return;if(!confirm(`إلغاء دخول ${e.n}؟ مش هيقدر يدخل يطلب سلف تاني.`))return;
  try{await DB.fn('admin-users',{action:'delete',id:e.uid});e.code='';e.uid='';msg='تم إلغاء دخول الموظف.'}catch(err){msg='تعذّر: '+((err&&err.message)||'')}render()}
-const PAGES={sal:pgSal,adv:pgAdv,ot:pgOT,users:pgUsers,log:pgLog,cmp:pgCmp,home:pgHome,sales:pgSalesL,exp:pgExp,ana:pgAna,inc:pgInc};
+const PAGES={bankx:pgBank,sal:pgSal,adv:pgAdv,ot:pgOT,users:pgUsers,log:pgLog,cmp:pgCmp,home:pgHome,sales:pgSalesL,exp:pgExp,ana:pgAna,inc:pgInc};
 function build(){
  if(SBON){if(RECOV)return recUI();if(loading)return`<div class="card"><p>⏳ جارٍ التحميل…</p></div>`;if(!ME)return loginUI();if(ME.role==='employee')return empUI();if(!ME.role)return pendingUI();if(!S.branches.length)return`<div class="card"><p>لا توجد فروع مرتبطة بحسابك. تواصل مع المدير.</p>${HDR()}</div>`}
  const rv=i=>CALC(br,yr,i).rev;
@@ -746,7 +770,7 @@ const app=$('#root');
 let dq=[],draft=null;
 const THM=[['#5f3dc4','#e64980','#f0ecfb','#e2ddf2','#9fa5ad'],['#c2410c','#f59f00','#fdf0e6','#f1dccb','#b0a69c'],['#1864ab','#15aabf','#e7f1fb','#cfe0f1','#9aa7b4'],['#a61e4d','#f06595','#fbebf1','#efcfdb','#b1a2a8'],['#087f5b','#40c057','#e6f6ef','#cbe8dc','#9fb0a9'],['#a07400','#fab005','#fdf5df','#efe2b8','#b3ab98']];
 function applyTheme(){const i=(br===ALL||!S||!S.branches)?0:Math.max(0,S.branches.indexOf(br)),t=THM[i%THM.length],s=document.documentElement.style;s.setProperty('--accent',t[0]);s.setProperty('--accent2',t[1]);s.setProperty('--surface2',t[2]);s.setProperty('--line',t[3]);s.setProperty('--bg',t[4]);const m=document.querySelector('meta[name=theme-color]');if(m)m.content=t[0]}
-function render(){_c=0;applyTheme();app.innerHTML=build()+(SBON&&ME&&S&&ME.role&&ME.role!=='employee'&&!RO?saveBarH():'');lockUI()}
+function render(){_c=0;applyTheme();app.innerHTML=build()+(SBON&&ME&&S&&ME.role&&ME.role!=='employee'&&(!RO||BKU())?saveBarH():'');lockUI()}
 function soft(){_c=0;const t=document.createElement('div');t.innerHTML=build();t.querySelectorAll('[data-c]').forEach(n=>{const l=app.querySelector(`[data-c="${n.dataset.c}"]`);if(!l)return;if(l.innerHTML!==n.innerHTML)l.innerHTML=n.innerHTML;const s=n.getAttribute('style');if(l.getAttribute('style')!==s){s?l.setAttribute('style',s):l.removeAttribute('style')}if(l.className!==n.className)l.className=n.className})}
 const today=()=>`${yr}-${String(mi+1).padStart(2,'0')}-`;
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
@@ -890,7 +914,8 @@ async function act(s){
  if(a0==='refreshLog'){await loadAud();return}
  if(a0==='xlUsers'&&ME&&ME.role==='admin')return xlm('المستخدمون',[['المستخدمون',rUsers()]],1);
  if(a0==='xlLog'&&ME&&ME.role==='admin')return xlm('سجل العمليات',[['السجل',rLog()]],1);
- if(RO&&!/^(xl|view|rqF)/.test(a0))return;
+ if(/^(addBk|delBk|bkOk|bkUn|bkView)$/.test(a0))return bkAct(s);
+ if(RO&&!(/^(xl|view|rqF)/.test(a0)||(BKU()&&/^(saveAll|undoAll)$/.test(a0))))return;
  const[a,x]=s.split(':'),M=(br===ALL||!br)?null:mo(br,yr,mi);
  if(a==='addEmp'){if(!isAdm())return;const b=x||(br===ALL?S.branches[0]:br),id='e'+uid();EMPS().push({id,n:'',t:'موظف',h:8,bs:'',b,s:ymS(ym(yr,mi)),e:''});editEmp=id;saveEmp();return render()}
  if(a==='empTpl')return empTpl();
@@ -915,9 +940,7 @@ async function act(s){
  if(a==='diag')return diag();
  if(a==='addDay'){const L=M.days[M.days.length-1],d=L?String(Math.min(28,+L.d.slice(8)+1)).padStart(2,'0'):'01';M.days.push({d:today()+d})}
  else if(a==='delDay')M.days.splice(+x,1);
- else if(a==='addBk')M.bk.push({d:today()+'01',ds:'',no:'',t:String(x).startsWith('food')?'food':'petty',hi:String(x).endsWith('1'),tot:0,tax:0,cl:''});
-if(a==='delBk')M.bk.splice(+x,1);
-if(a==='addInv')M.inv.push({d:today()+'01',no:'',sup:'',t:String(x).startsWith('petty')?'petty':'food',hi:String(x).endsWith('1')||!x,tot:0,tax:0});
+ else if(a==='addInv')M.inv.push({d:today()+'01',no:'',sup:'',t:String(x).startsWith('petty')?'petty':'food',hi:String(x).endsWith('1')||!x,tot:0,tax:0});
  else if(a==='delInv')M.inv.splice(+x,1);
  else if(a==='addo')M.ops.push({n:'',a:0});else if(a==='delo')M.ops.splice(+x,1);
  else if(a==='addl')M.sal.push({n:'',a:0});else if(a==='dell')M.sal.splice(+x,1);
@@ -965,7 +988,7 @@ if(a==='addInv')M.inv.push({d:today()+'01',no:'',sup:'',t:String(x).startsWith('
  else if(a==='dlDel'){if(M.dd&&M.dd[x]){delete M.dd[x];M.dlb=M.dlb||{};M.dx=M.dx||{};M.dlb[x]=0;M.dx[x]=0;msg='حُذف كشف الشركة لهذا الشهر وصُفّرت أرقامها.'}}
  else if(a==='xlSales')return xl('المبيعات',rSales(M));
  else if(a==='xlInv')return xl('الفواتير',rInv(M));
- else if(a==='xlBk')return xl('المصروفات البنكية',rBank(M));
+ else if(a==='xlBk')return xl('المصروفات البنكية',rBank());
  else if(a==='xlStk')return xl('الجرد',rStk());
  else if(a==='xlInc')return xl('قائمة الدخل',rInc());
  else if(a==='xlBuy')return xlm('المخزون',[['أصناف المخزون',rBuyI()],['فواتير المشتريات',rBuyP(M)]]);
@@ -993,6 +1016,7 @@ app.addEventListener('input',e=>{
  if(i.dataset.efm!==undefined){if(!EFM)return;const f=i.dataset.efm;EFM[f]=i.type==='checkbox'?i.checked:i.value;if(f==='ty'||f==='k'||f==='sd'||f==='c')render();return}
  if(i.dataset.emp!==undefined){if(!isAdm()||RO)return;const[id,f]=i.dataset.emp.split(':'),em=EMPS().find(z=>z.id===id);if(!em)return;em[f]=(f==='h'||f==='bs'||f==='gs')?(i.value===''?'':+i.value):i.value;if(f==='n'&&br&&br!==ALL){const MM=S.mo[`${br}|${yr}|${mi}`],sn=MM&&MM.paySnap&&MM.paySnap.find(z=>z.id===id);if(sn&&!MM.lk){sn.n=i.value;save()}}saveEmp();if(i.tagName==='SELECT')render();return}
  if(i.dataset.xs!==undefined){if(RO||pgView())return;const[b,ix,f]=i.dataset.xs.split('|');if(isLocked(b))return;const L=mo(b,yr,mi).sal,it=L[+ix];if(!it)return;if(f==='b'){if(i.value===b||isLocked(i.value))return render();L.splice(+ix,1);mo(i.value,yr,mi).sal.push(it);save();return render()}it[f]=f==='a'?num(i.value):i.value;save();return}
+ if(i.dataset.bk!==undefined){const[id,f]=i.dataset.bk.split(':'),r=BKS().find(z=>String(z.id)===id);if(!r)return;const adm=isAdm();if((f==='t'||f==='cl')?!adm:(!bkCan(r)||(SBON&&ME.role==='manager')))return;r[f]=f==='hi'?i.value==='1':(f==='tot'||f==='tax')?(i.value===''?'':num(i.value)):i.value;bkDirty(r);if(f==='hi'||f==='t'||f==='b'||f==='d')render();else soft();return}
  if(!p)return;
  if(RO&&p!=='yr')return;
  if(p==='co'){if(SBON&&ME.role!=='admin')return;S.company=i.value;save();return}
@@ -1018,6 +1042,11 @@ app.addEventListener('input',e=>{
  if(i.tagName==='SELECT')render();else soft();
 });
 app.addEventListener('change',async e=>{
+ if(e.target.dataset&&e.target.dataset.bkatt!==undefined){const i=e.target,f=i.files[0],r=BKS().find(z=>String(z.id)===i.dataset.bkatt);i.value='';if(!f||!r||!bkCan(r))return;
+  r._busy=true;r._err='';render();
+  try{const ex=(f.name.split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,''),key='bank/'+(BID[r.b]||'x')+'/'+uid()+'.'+ex;if(SBON)await DB.upload(key,f);else await idb.put(key,f);r.f=key;r.fn=f.name}catch(err){r._err='تعذّر رفع المرفق: '+((err&&err.message)||err)}
+  if(r.f&&r.hi!==false){try{const res=await aiRead(f,'exp'),h=res&&res.list&&res.list[0]?head(res.list[0]):null;if(h){if(h.d)r.d=h.d;if(h.no)r.no=h.no;if(h.sup&&!r.ds)r.ds=h.sup;if(h.total)r.tot=h.total;if(has(h.tax))r.tax=h.tax;r.hi=true}}catch(err){r._err=(r._err?r._err+' ':'')+'ماقدرتش أقرا الفاتورة، اكتب البيانات بإيدك.'}}
+  r._busy=false;bkDirty(r);return render()}
  const i=e.target;
  if(i.dataset.cmp!==undefined){const n=+i.dataset.cmp;cmp=i.checked?[...new Set([...(cmp||[]),n])]:(cmp||[]).filter(x=>x!==n);render();return}
  if(!S||(SBON&&!ME))return;
@@ -1087,8 +1116,11 @@ const DBR={
  async session(){const{data}=await this.c.auth.getSession();return data.session},
  async login(e,p){const{error}=await this.c.auth.signInWithPassword({email:e,password:p});if(error)throw error},
  async logout(){await this.c.auth.signOut()},
- async me(){const s=await this.session();if(!s)return null;return this.q(this.c.from('profiles').select('id,email,full_name,role,branch_id').eq('id',s.user.id).single())},
- async loadAll(){const c=this.c,q=this.q,soft=p=>p.then(r=>r.error?null:r.data,()=>null);const[br,st,it,mo,em,rq]=await Promise.all([q(c.from('branches').select('id,name,sort').order('sort')),q(c.from('settings').select('key,value')),q(c.from('branch_items').select('branch_id,items,version')),q(c.from('month_data').select('branch_id,y,m,data,version')),soft(c.from('employees').select('*').order('sort')),soft(c.from('advance_requests').select('*').order('id',{ascending:false}).limit(500))]);return{br,st,it,mo,em,rq}},
+ async me(){const s=await this.session();if(!s)return null;return this.q(this.c.from('profiles').select('*').eq('id',s.user.id).single())},
+ async loadAll(){const c=this.c,q=this.q,soft=p=>p.then(r=>r.error?null:r.data,()=>null);const[br,st,it,mo,em,rq,bk]=await Promise.all([q(c.from('branches').select('id,name,sort').order('sort')),q(c.from('settings').select('key,value')),q(c.from('branch_items').select('branch_id,items,version')),q(c.from('month_data').select('branch_id,y,m,data,version')),soft(c.from('employees').select('*').order('sort')),soft(c.from('advance_requests').select('*').order('id',{ascending:false}).limit(500)),soft(c.from('bank_expenses').select('*').order('d'))]);return{br,st,it,mo,em,rq,bk}},
+ async bkIns(row){return this.q(this.c.from('bank_expenses').insert(row).select().single())},
+ async bkUpd(id,row){return this.q(this.c.from('bank_expenses').update(row).eq('id',id).select().maybeSingle())},
+ async bkDel(id){await this.q(this.c.from('bank_expenses').delete().eq('id',id))},
  async saveEmps(rows){if(!rows.length)return;await this.q(this.c.from('employees').upsert(rows))},
  async delEmp(id){await this.q(this.c.from('employees').delete().eq('id',id))},
  async decide(id,a,n){return this.q(this.c.rpc('decide_advance',{p_id:id,p_action:a,p_note:n}))},
@@ -1100,7 +1132,7 @@ const DBR={
  async getItems(b){return this.q(this.c.from('branch_items').select('items,version').eq('branch_id',b).maybeSingle())},
  async setSetting(k,v){await this.q(this.c.from('settings').upsert({key:k,value:v}))},
  async addBranch(n){await this.q(this.c.from('branches').insert({name:n,sort:S.branches.length+1}))},
- async listUsers(){return this.q(this.c.from('profiles').select('id,email,full_name,role,branch_id,created_at').order('created_at'))},
+ async listUsers(){return this.q(this.c.from('profiles').select('*').order('created_at'))},
  async setUser(id,patch){await this.q(this.c.from('profiles').update(patch).eq('id',id))},
  async listAudit(){return this.q(this.c.from('audit_log').select('id,at,email,branch_id,action,target,detail').order('at',{ascending:false}).limit(400))},
  async fn(name,body){const{data,error}=await this.c.functions.invoke(name,{body});if(error){let m=error.message;try{const j=await error.context.json();if(j&&j.error)m=j.error}catch(e){}throw{code:'fn',message:m}}if(data&&data.error)throw{code:'fn',message:data.error};return data},
@@ -1117,6 +1149,7 @@ function hydrate(r){
  r.br.forEach(b=>{BID[b.name]=b.id;BNAME[b.id]=b.name;S.branches.push(b.name);S.bi[b.name]=[]});
  EDEL=[];if(Array.isArray(r.em)){S.empT=true;S.emp=r.em.map(x=>({id:x.id,n:x.name||'',t:x.title||'',h:x.hours??'',bs:x.basic??'',gs:x.gross??'',b:BNAME[x.branch_id]||'',s:x.start_ym||'',e:x.end_ym||'',code:x.code||'',uid:x.user_id||''}))}
  S.rq=Array.isArray(r.rq)?r.rq:[];DIRTY=false;SNAPE=JSON.stringify(S.emp||[]);SNAPS=setSnap();
+ if(Array.isArray(r.bk)){S.bkr=r.bk.map(bkFrom)}else S.bkr=[];BKD=new Set();BKX=[];SNAPB=JSON.stringify(S.bkr);
  r.it.forEach(x=>{const n=BNAME[x.branch_id];if(!n)return;S.bi[n]=x.items||[];VER['i|'+x.branch_id]=x.version;SNAP['i|'+x.branch_id]=JSON.stringify(S.bi[n])});
  r.mo.forEach(x=>{const n=BNAME[x.branch_id];if(!n)return;const k=`${n}|${x.y}|${x.m}`;S.mo[k]=x.data;mo(n,x.y,x.m);VER[k]=x.version;SNAP[k]=JSON.stringify(S.mo[k])});
  RO=ME.role==='owner';
@@ -1167,12 +1200,16 @@ async function doRefresh(quiet){
  if(!draft)render();
 }
 function scheduleSync(){if(RO||!SBON)return;syncMsg='⏳ جارٍ الحفظ…';updSync();clearTimeout(syncT);syncT=setTimeout(syncNow,700)}
-const saveBarH=()=>`<div id="savebar"${DIRTY&&!saving?' class="on"':''}><span>✏ عندك تعديلات لسه ماتحفظتش</span><button class="sv" data-act="saveAll">💾 حفظ</button><button class="ud" data-act="undoAll">↩ تراجع عن التعديلات</button></div>`;
+const saveBarH=()=>`<div data-bk-ok id="savebar"${DIRTY&&!saving?' class="on"':''}><span>✏ عندك تعديلات لسه ماتحفظتش</span><button class="sv" data-act="saveAll">💾 حفظ</button><button class="ud" data-act="undoAll">↩ تراجع عن التعديلات</button></div>`;
 function updSave(){const e=document.getElementById('savebar');if(e)e.classList.toggle('on',DIRTY&&!saving);const st=document.getElementById('syncst');if(st&&!RO)st.textContent=DIRTY?'● تعديلات غير محفوظة':syncMsg}
 async function saveAll(){
- if(!SBON||RO||saving)return;saving=true;syncMsg='⏳ جارٍ الحفظ…';updSave();updSync();
+ if(!SBON||(RO&&!BKU())||saving)return;
+ if(BKS().some(r=>r.hi&&!r.f&&(BKD.has(String(r.id))))){msg='فيه مصروف بنكي «بفاتورة» من غير مرفق. ارفع المرفق أو خليه «بدون فاتورة» وبعدين احفظ.';return render()}
+ saving=true;syncMsg='⏳ جارٍ الحفظ…';updSave();updSync();
  let ok=true;
  try{
+  if(BKD.size||BKX.length){for(const id of BKX.splice(0))await DB.bkDel(id);for(const k of [...BKD]){const r=BKS().find(z=>String(z.id)===k);if(!r){BKD.delete(k);continue}const row=bkRow(r);if(String(r.id).startsWith('n')){const x=await DB.bkIns(row);r.id=x.id;r.ok=!!x.approved;r.t=x.t||'';r.cl=x.cl||''}else{const x=await DB.bkUpd(r.id,row);if(x){r.t=x.t||'';r.cl=x.cl||'';r.ok=!!x.approved}}BKD.delete(k)}SNAPB=JSON.stringify(BKS())}
+  if(RO){saving=false;DIRTY=false;syncMsg='✔ تم الحفظ';msg='✔ تم حفظ المصروفات البنكية.';return render()}
   if(isAdm()&&SNAPE!==JSON.stringify(EMPS())||EDEL.length){if(S.empT){for(const id of EDEL.splice(0)){try{await DB.delEmp(id)}catch(e){ok=false;msg='مقدرتش أحذف موظف. اكتب «نهاية العمل» بدل الحذف.'}}if(EMPS().length)await DB.saveEmps(EMPS().map(empRow))}else await DB.setSetting('employees',S.emp);SNAPE=JSON.stringify(EMPS())}
   if(isAdm()&&SNAPS!==null&&SNAPS!==setSnap()){const o=JSON.parse(SNAPS);if(o.co!==S.company)await DB.setSetting('company',S.company);if(JSON.stringify(o.units)!==JSON.stringify(S.units||[]))await DB.setSetting('units',S.units||[]);SNAPS=setSnap()}
   await syncNow();if(/⚠/.test(syncMsg))ok=false;
@@ -1184,6 +1221,7 @@ function undoAll(){
  if(!DIRTY||!confirm('ترجّع كل التعديلات اللي ماتحفظتش لآخر حفظ؟'))return;
  for(const k of Object.keys(S.mo)){if(SNAP[k]!==undefined){S.mo[k]=JSON.parse(SNAP[k]);const[b,y,m]=k.split('|');mo(b,+y,+m)}else delete S.mo[k]}
  for(const b of S.branches){const id=BID[b],ik='i|'+id;if(SNAP[ik]!==undefined)S.bi[b]=JSON.parse(SNAP[ik]);else S.bi[b]=[]}
+ if(SNAPB!==null)S.bkr=JSON.parse(SNAPB);BKD=new Set();BKX=[];
  if(SNAPE!==null)S.emp=JSON.parse(SNAPE);if(SNAPS!==null){const o=JSON.parse(SNAPS);S.company=o.co;S.units=o.units}EDEL=[];editEmp=null;draft=null;dq=[];
  DIRTY=false;msg='↩ رجعت لآخر حفظ.';render();
 }
@@ -1227,10 +1265,11 @@ async function diagSB(){
 }
 function lockUI(){
  if(!SBON||!ME||!RO)return;
- app.querySelectorAll('input,select').forEach(el=>{const d=el.dataset;if(d.b==='yr'||d.ck!==undefined||d.cmp!==undefined||d.af!==undefined)return;el.disabled=true});
- app.querySelectorAll('[data-act]').forEach(b=>{if(!/^(xl|view|logout|refresh)/.test(b.dataset.act))b.remove()});
- app.querySelectorAll('input[type=file]').forEach(f=>{(f.closest('label')||f).remove()});
- app.querySelectorAll('.wr').forEach(el=>el.remove());
+ const keep=el=>BKU()&&el.closest('[data-bk-ok]');
+ app.querySelectorAll('input,select').forEach(el=>{const d=el.dataset;if(keep(el))return;if(d.b==='yr'||d.ck!==undefined||d.cmp!==undefined||d.af!==undefined)return;el.disabled=true});
+ app.querySelectorAll('[data-act]').forEach(b=>{if(keep(b))return;if(!/^(xl|view|logout|refresh|bkView)/.test(b.dataset.act))b.remove()});
+ app.querySelectorAll('input[type=file]').forEach(f=>{if(keep(f))return;(f.closest('label')||f).remove()});
+ app.querySelectorAll('.wr').forEach(el=>{if(!keep(el))el.remove()});
 }
 const HDR=()=>SBON&&ME?`<span class="btn" id="syncst">${esc(RO?'عرض فقط':DIRTY?'● تعديلات غير محفوظة':syncMsg||'✔ محفوظ')}</span><button class="btn" data-act="refresh" title="تحديث">🔄</button><span class="btn">${esc(ME.full_name||ME.email)} · ${ROLEN[ME.role]}</span><button class="btn" data-act="logout">خروج</button>`:`<button class="btn" data-act="seed">بيانات تجريبية</button><button class="btn" data-act="clear">مسح البيانات</button>`;
 function TABX(){
@@ -1239,7 +1278,8 @@ function TABX(){
  return allB+addB;
 }
 const CMPN=['cmp','مقارنة الفروع','⚖️','#0b7285'],NAVC=()=>{const a=NAV.slice();a.splice(a.findIndex(x=>x[0]==='ana'),0,CMPN);return a};
-const NAVX=()=>{if(!SBON||!ME)return NAV;if(ME.role==='owner')return NAVC();if(ME.role==='admin')return[...NAVC(),['users','المستخدمون والصلاحيات','👤','#364fc7'],['log','سجل العمليات','🕵️','#495057']];return NAV.filter(x=>x[0]!=='sal')};
+const NAVX=()=>{if(!SBON||!ME)return NAV;if(ME.role==='owner')return ME.bank_entry?(a=>{a.splice(a.findIndex(x=>x[0]==='exp')+1,0,['bankx','المصروفات البنكية','🏦','#1864ab']);return a})(NAVC()):NAVC();if(ME.role==='admin')return[...NAVC(),['users','المستخدمون والصلاحيات','👤','#364fc7'],['log','سجل العمليات','🕵️','#495057']];return NAV.filter(x=>x[0]!=='sal')};
+
 const loginUI=()=>`<div class="card" style="max-width:420px;margin:60px auto"><h2 style="text-align:center">🔐 تسجيل الدخول</h2><div class="fm" style="flex-direction:column;align-items:stretch"><label>البريد الإلكتروني<input id="lg_e" type="text" autocapitalize="off" autocomplete="username" style="width:100%"></label><label>كلمة المرور<input id="lg_p" type="password" autocomplete="current-password" style="width:100%"></label>${authErr?`<div class="alert">${esc(authErr)}</div>`:''}${authOk?`<div class="alert" style="background:#d3f9d8;color:#087f5b">${esc(authOk)}</div>`:''}<button class="pick" data-act="login">دخول</button><button class="back" data-act="forgot">نسيت كلمة المرور؟ (اكتب بريدك أعلاه ثم اضغط)</button></div></div>`;
 const recUI=()=>`<div class="card" style="max-width:420px;margin:60px auto"><h2 style="text-align:center">🔑 كلمة مرور جديدة</h2><div class="fm" style="flex-direction:column;align-items:stretch"><label>كلمة المرور الجديدة (8 أحرف على الأقل)<input id="rc_p" type="password" autocomplete="new-password" style="width:100%"></label><label>أعد كتابتها<input id="rc_p2" type="password" autocomplete="new-password" style="width:100%"></label>${authErr?`<div class="alert">${esc(authErr)}</div>`:''}<button class="pick" data-act="setNewPw">حفظ ودخول</button></div></div>`;
 const pendingUI=()=>`<div class="card" style="max-width:480px;margin:60px auto;text-align:center"><h2>⏳ حسابك قيد الاعتماد</h2><p class="hint">سجّلت الدخول بـ ${esc(ME.email)} لكن لم تُحدَّد صلاحياتك بعد. تواصل مع المدير.</p><button class="back" data-act="logout">خروج</button></div>`;
@@ -1249,7 +1289,7 @@ async function loadUsers(){try{USERS=await DB.listUsers()}catch(e){msg='تعذّ
 function pgUsers(){
  if(!ME||ME.role!=='admin')return ph('👤 المستخدمون')+`<div class="card"><p class="hint">هذه الصفحة للمدير فقط.</p></div>`;
  const bro=S.branches.map(b=>[BID[b],b]),rn=Object.entries(ROLEN);
- const rows=(USERS||[]).filter(u=>u.role!=='employee').map(u=>{const me=u.id===ME.id;return`<tr><td>${esc(u.full_name||'—')}<small>${esc(u.email)}</small></td><td><select data-u="${u.id}:role" style="min-width:150px"${me?' disabled':''}><option value=""${!u.role?' selected':''}>غير معتمد</option>${rn.map(([k,n])=>`<option value="${k}"${u.role===k?' selected':''}>${n}</option>`).join('')}</select></td><td><select data-u="${u.id}:branch_id" style="min-width:130px"${u.role==='manager'&&!me?'':' disabled'}><option value="">—</option>${bro.map(([i,n])=>`<option value="${i}"${u.branch_id===i?' selected':''}>${esc(n)}</option>`).join('')}</select></td><td>${me?'<small>حسابك</small>':`<button class="back" data-act="pw:${u.id}">🔑 كلمة مرور</button> ${delFor===u.id?`<button class="pick" data-act="delU2:${u.id}">تأكيد الحذف</button> <button class="back" data-act="cancelU">إلغاء</button>`:`<button class="del" data-act="delU:${u.id}">🗑</button>`}`}</td></tr>`}).join('');
+ const rows=(USERS||[]).filter(u=>u.role!=='employee').map(u=>{const me=u.id===ME.id;return`<tr><td>${esc(u.full_name||'—')}<small>${esc(u.email)}</small></td><td><select data-u="${u.id}:role" style="min-width:150px"${me?' disabled':''}><option value=""${!u.role?' selected':''}>غير معتمد</option>${rn.map(([k,n])=>`<option value="${k}"${u.role===k?' selected':''}>${n}</option>`).join('')}</select></td><td>${u.role==='owner'?`<label class="ck"><input type="checkbox" data-u="${u.id}:bank_entry"${u.bank_entry?' checked':''}> 🏦 بيسجل مصروفات بنكية</label>`:''}<select data-u="${u.id}:branch_id" style="min-width:130px${u.role==='owner'?';display:none':''}"${u.role==='manager'&&!me?'':' disabled'}><option value="">—</option>${bro.map(([i,n])=>`<option value="${i}"${u.branch_id===i?' selected':''}>${esc(n)}</option>`).join('')}</select></td><td>${me?'<small>حسابك</small>':`<button class="back" data-act="pw:${u.id}">🔑 كلمة مرور</button> ${delFor===u.id?`<button class="pick" data-act="delU2:${u.id}">تأكيد الحذف</button> <button class="back" data-act="cancelU">إلغاء</button>`:`<button class="del" data-act="delU:${u.id}">🗑</button>`}`}</td></tr>`}).join('');
  const pwRow=pwFor?`<div class="card" style="border:3px solid #364fc7"><h3>🔑 كلمة مرور جديدة لـ ${esc(((USERS||[]).find(u=>u.id===pwFor)||{}).email||'')}</h3><div class="fm"><input id="pw_v" type="text" placeholder="8 أحرف على الأقل" style="width:240px"><button class="pick" data-act="okPw">حفظ</button><button class="back" data-act="cancelU">إلغاء</button></div></div>`:'';
  return ph('👤 المستخدمون والصلاحيات',btn('xlUsers','⬇ Excel')+' ')+`<div class="card"><h3>➕ إضافة مستخدم</h3><div class="fm"><label>الاسم<input id="nu_n" type="text"></label><label>البريد الإلكتروني<input id="nu_e" type="email" style="width:210px"></label><label>كلمة المرور (8 أحرف+)<input id="nu_p" type="text" style="width:170px"></label><label>الدور<select id="nu_r">${rn.map(([k,n])=>`<option value="${k}"${k==='manager'?' selected':''}>${n}</option>`).join('')}</select></label><label>الفرع (لمسؤول الفرع)<select id="nu_b">${bro.map(([i,n])=>`<option value="${i}">${esc(n)}</option>`).join('')}</select></label>${btn('addUser','＋ إضافة')}</div><p class="hint">مسؤول الفرع يرى ويعدّل فرعه فقط. المالك يرى كل الفروع والصفحات بدون تعديل. المدير له كل الصلاحيات. أعطِ المستخدم بريده وكلمة مروره، وسيدخل من نفس الرابط.</p></div>${pwRow}<div class="card"><h3>المستخدمون الحاليون</h3>${USERS?TB(TH('المستخدم')+TH('الدور','a')+TH('الفرع','b')+TH(''),rows||'<tr><td colspan="4">لا يوجد.</td></tr>'):'<p class="hint">⏳ جارٍ التحميل…</p>'}<p class="hint">يمكنك تغيير الدور أو الفرع مباشرة من القوائم، ويسري فوراً.</p></div>`;
 }
@@ -1272,6 +1312,7 @@ async function userChange(i){
  const[id,f]=i.dataset.u.split(':'),u=(USERS||[]).find(x=>x.id===id);if(!u)return;
  const patch={};
  if(f==='role'){patch.role=i.value||null;if(i.value!=='manager')patch.branch_id=null;else if(!u.branch_id)patch.branch_id=BID[S.branches[0]]}
+ else if(f==='bank_entry')patch.bank_entry=!!i.checked;
  else patch.branch_id=i.value||null;
  try{await DB.setUser(id,patch);Object.assign(u,patch);msg='تم حفظ الصلاحية.'+(f==='role'&&patch.role==='manager'&&!i.dataset.keep?' اختر الفرع المناسب لمسؤول الفرع.':'')}
  catch(e){msg='تعذّر الحفظ: '+((e&&e.message)||'')}
