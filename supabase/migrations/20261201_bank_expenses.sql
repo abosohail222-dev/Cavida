@@ -75,7 +75,7 @@ create or replace function public.bank_audit() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare em text; r public.bank_expenses;
 begin
-  r := case when tg_op = 'DELETE' then old else new end;
+  if tg_op = 'DELETE' then r := old; else r := new; end if;
   select email into em from public.profiles where id = auth.uid();
   insert into public.audit_log (user_id, email, branch_id, action, target, detail)
   values (auth.uid(), em, r.branch_id, 'bank_' || lower(tg_op), to_char(r.d, 'YYYY-MM'),
