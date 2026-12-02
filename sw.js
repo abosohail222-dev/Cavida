@@ -1,6 +1,6 @@
 // Service worker بسيط: يحاول الشبكة أولاً ويرجع للنسخة المخزنة عند انقطاع الإنترنت
-const V = 'kafid-lite-cav13';
-const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+const V = 'kafid-lite-cav14';
+const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
 });
@@ -15,7 +15,7 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   if (new URL(e.request.url).origin !== self.location.origin) return; // لا نخزّن بيانات Supabase
   e.respondWith(
-    fetch(e.request)
+    fetch(e.request, e.request.mode === 'navigate' ? { cache: 'no-cache' } : undefined) // الصفحة نفسها دايمًا أحدث نسخة
       .then(r => {
         const copy = r.clone();
         if (r.ok || r.type === 'opaque') caches.open(V).then(c => c.put(e.request, copy));
