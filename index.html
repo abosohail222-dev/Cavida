@@ -161,6 +161,7 @@ tr.over td{background:#ffe3e3!important}
 .ck2 input{width:auto!important;margin-top:4px}
 #savebar{position:fixed;inset-inline:0;bottom:14px;margin:auto;width:max-content;max-width:94vw;z-index:50;display:none;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center;background:#fff8e1;border:3px solid #f08c00;color:#5c3b00;border-radius:18px;padding:10px 16px;font-weight:800;box-shadow:0 10px 30px rgba(0,0,0,.25)}
 #savebar.on{display:flex}
+#savebar .serr{flex-basis:100%;text-align:center;color:#c92a2a;background:#fff5f5;border-radius:10px;padding:6px 10px;font-size:.95rem}
 #savebar .sv{background:linear-gradient(135deg,#2f9e44,#087f5b);color:#fff;border:0;border-radius:12px;padding:10px 22px;font:inherit;font-weight:900;font-size:1.05rem;cursor:pointer}
 #savebar .ud{background:#fff;color:#c92a2a;border:2px solid #c92a2a;border-radius:12px;padding:8px 16px;font:inherit;font-weight:800;cursor:pointer}
 #savebar .sv:disabled{opacity:.6}
@@ -204,7 +205,7 @@ const mo=(b,y,m)=>{const k=`${b}|${y}|${m}`,M=S.mo[k]||(S.mo[k]=mk());if(!M.pur)
 /* ====== الرواتب والسلف والإضافي (منقولة من Fal Plus) ====== */
 const isAdm=()=>!SBON||!!(ME&&ME.role==='admin');
 const isLocked=(b,y,m)=>{b=b===undefined?br:b;if(!S||!b||b===ALL)return false;const M=S.mo[`${b}|${y===undefined?yr:y}|${m===undefined?mi:m}`];return!!(M&&M.lk)};
-const pgView=()=>false;let DIRTY=false,EDEL=[],SNAPE=null,SNAPS=null,saving=false;
+const pgView=()=>false;let DIRTY=false,EDEL=[],SNAPE=null,SNAPS=null,saving=false,SAVEERR='';
 const setSnap=()=>JSON.stringify({co:S.company,units:S.units||[]});
 const ym=(y,m)=>y*12+m,pYM=v=>{const t=/^(\d{4})-(\d{2})$/.exec(v||'');return t?(+t[1])*12+(+t[2]-1):null},ymS=k=>`${Math.floor(k/12)}-${String(k%12+1).padStart(2,'0')}`;
 const EMPS=()=>S.emp||(S.emp=[]);
@@ -229,7 +230,7 @@ function rmEmp(id){S.emp=EMPS().filter(z=>z.id!==id);if(SBON&&S.empT)EDEL.push(i
 function seed(){
  const items=[['بن برازيلي','كجم',180,'bean',12],['بن كولومبي','كجم',210,'bean',10],['حليب','لتر',6.5,'wh',150],['سكر','كجم',5,'wh',40],['أكواب ورقية','حبة',.35,'wh',3000],['عجينة كرواسون','كجم',28,'kit',60],['شوكولاتة طبخ','كجم',55,'kit',20]].map(([n,u,p,t,q],i)=>({id:'i'+i,n,u,p,t,q}));
  S={company:'Cavida',cur:'ر.س',branches:['الجوافة','قرطبة','الجامعة','فتات'],bi:{},mo:{},emp:[],advw:{from:14,to:16},rq:[{id:2,emp_id:'b2',b:'قرطبة',amount:1200,ty:'i',k:3,sd:'2026-11',reason:'إيجار السكن',status:'pending',created_at:new Date().toISOString()},{id:1,emp_id:'a3',b:'الجوافة',amount:600,ty:'m',reason:'',status:'pending',created_at:new Date().toISOString()}]};[['الجوافة','a'],['قرطبة','b'],['الجامعة','c'],['فتات','d']].forEach(([b,p])=>[['مدير الفرع',8,5000],['كاشير',8,3500],['باريستا',12,3000],['باريستا',12,2700],['عامل نظافة',12,1500]].forEach(([t,h,bs],k)=>S.emp.push({id:p+(k+1),n:'موظف '+(k+1)+' '+b,t,h,bs,gs:bs+500,b,s:'2026-01',e:''})));S.branches.forEach(b=>{S.bi[b]=items.map(({q,...r})=>({...r}))});
- S.branches.forEach((b,bi)=>{const sc=[1,.75][bi],r=rng(11+bi*7);
+ S.branches.forEach((b,bi)=>{const sc=[1,.75,.9,.6][bi]||.8,r=rng(11+bi*7);
   [8,9].forEach(m=>{const M=mo(b,2026,m);
    for(let d=1;d<=28;d+=3){const rv=(a,z)=>Math.round((a+r()*(z-a))*sc),kt=rv(1500,3000),jz=rv(800,2000),hs=rv(1000,2500),nj=rv(400,1200),net=rv(8000,14000),cash=rv(3000,6000),disc=rv(100,300);
     const tot=kt+jz+hs+nj+net+cash-disc;
@@ -239,6 +240,25 @@ function seed(){
    M.inv=[{d:`2026-${String(m+1).padStart(2,'0')}-05`,sup:'مورد خضار',t:'food',hi:true,tot:1150,tax:150},{d:`2026-${String(m+1).padStart(2,'0')}-12`,sup:'مطبعة',t:'petty',hi:false,tot:320,tax:0},{d:`2026-${String(m+1).padStart(2,'0')}-18`,sup:'مورد ألبان',t:'food',hi:true,tot:2300,tax:300},{d:`2026-${String(m+1).padStart(2,'0')}-22`,sup:'سباك',t:'petty',hi:true,tot:460,tax:60}];
    M.ops=[{n:'إيجار الكافي',a:Math.round(27416*sc)},{n:'كهرباء ومياه',a:Math.round(11500*sc)},{n:'صيانة',a:Math.round(3000*sc)},{n:'مصروفات تشغيلية متنوعة',a:Math.round(5600*sc)}];
    M.sal=[{n:'عمالة خارجية',a:1500}];if(b==='الجوافة')M.ot=[{e:'a3',od:2,oh:'',bon:200,ad:'',ah:'',oth:'',note:'تغطية إجازة'},{e:'a4',od:'',oh:'',bon:'',ad:1,ah:'',oth:'',note:'غياب'}],M.adv=[{e:'a2',ty:'m',a:500,d:`2026-${String(m+1).padStart(2,'0')}-10`,k:'',sd:'',x:''}];M.dep=Math.round(8000*sc);M.wb=Math.round(135*sc);M.wk=Math.round(250*sc)})});
+}
+async function demoServer(){
+ if(!isAdm())return;
+ if(!confirm('هيتحط بيانات تجريبية على شهري سبتمبر وأكتوبر 2026 لكل الفروع (مبيعات ومصروفات وموظفين ومصروفات بنكية).\nأي بيانات موجودة في الشهرين دول هتتمسح.\nمش هيتسجل حاجة غير لما تدوس 💾 حفظ.\nتكمّل؟'))return;
+ const keep=S,D=(seed(),S);S=keep;const B=S.branches,DB0=D.branches;
+ B.forEach((b,k)=>{const src=DB0[k%DB0.length];Object.keys(D.mo).forEach(key=>{const[sb,y,m]=key.split('|');if(sb!==src)return;S.mo[`${b}|${y}|${m}`]=JSON.parse(JSON.stringify(D.mo[key]))});if(!(S.bi[b]||[]).length)S.bi[b]=JSON.parse(JSON.stringify(D.bi[src]||[]))});
+ const ids={};S.emp=[...EMPS(),...(D.emp||[]).map(e=>{const id='demo-'+e.id;ids[e.id]=id;return Object.assign({},e,{id,b:B[DB0.indexOf(e.b)%B.length]||B[0]})})];
+ Object.keys(S.mo).forEach(k=>{const M=S.mo[k];(M.ot||[]).forEach(o=>{if(ids[o.e])o.e=ids[o.e]});(M.adv||[]).forEach(a=>{if(ids[a.e])a.e=ids[a.e]})});
+ [['2026-10-07','عمولة تحويل بنكي','petty','عمولات بنكية',35],['2026-10-14','صيانة مكيفات','petty','صيانة',1725],['2026-10-20','توريد بن','food','',4600]].forEach(([d,ds,t,cl,tot],k)=>{const r={_pin:'2026|9',id:'n'+uid(),b:B[k%B.length],d,ds,tot,hi:false,no:'',tax:'',f:'',fn:'',t,cl,ok:false};BKS().push(r);bkDirty(r)});
+ yr=2026;mi=9;br=B[0];save();msg='🧪 اتحطت بيانات تجريبية على سبتمبر وأكتوبر 2026. دوس 💾 حفظ علشان تتسجل، أو «تراجع» لو غيرت رأيك.';render();
+}
+async function wipeServer(){
+ if(!isAdm())return;
+ const t=prompt('⚠ تصفير الحساب هيمسح من السيرفر نهائيًا:\n• كل بيانات الشهور (المبيعات، المصروفات التشغيلية، الرواتب، السلف، الإضافي، شركات التوصيل…)\n• المصروفات البنكية\n• بيانات الموظفين\n• أصناف الفروع\n• كل المرفقات (صور وملفات الفواتير)\n\nاللي هيفضل: الفروع، والمستخدمين وصلاحياتهم، واسم الشركة، وسجل العمليات.\nمفيش رجوع بعد كده.\n\nلو متأكد اكتب كلمة: تصفير');
+ if(t===null)return;if(t.trim()!=='تصفير'){msg='ماتصفرش حاجة (الكلمة مش مطابقة).';return render()}
+ msg='⏳ جارٍ التصفير…';render();
+ try{await DB.wipe(S.branches.map(b=>BID[b]).filter(Boolean));DIRTY=false;SAVEERR='';msg='✔ اتصفّر الحساب.';await doRefresh(true);msg='✔ اتصفّر الحساب. الفروع والمستخدمين زي ما هما.'}
+ catch(e){msg='⚠ التصفير ماكملش: '+((e&&e.message)||e)+'. اعمل تحديث وجرّب تاني.'}
+ render();
 }
 function load(){try{const s=localStorage.getItem(LS);if(s){S=JSON.parse(s);if(S.items&&!S.bi){S.bi={};S.branches.forEach(b=>{S.bi[b]=S.items.map(i=>({...i}))});delete S.items}return}}catch(e){}seed()}
 function save(){if(SBON){if(!RO||BKU()){DIRTY=true;updSave()}return}try{localStorage.setItem(LS,JSON.stringify(S,(k,v)=>k[0]==='_'?undefined:v))}catch(e){}}
@@ -940,6 +960,8 @@ async function act(s){
  if(a0==='refreshLog'){await loadAud();return}
  if(a0==='xlUsers'&&ME&&ME.role==='admin')return xlm('المستخدمون',[['المستخدمون',rUsers()]],1);
  if(a0==='xlLog'&&ME&&ME.role==='admin')return xlm('سجل العمليات',[['السجل',rLog()]],1);
+ if(a0==='demoSrv')return demoServer();
+ if(a0==='wipeSrv'){if(DIRTY&&!confirm('عندك تعديلات لسه ماتحفظتش وهتضيع مع التصفير. تكمّل؟'))return;return wipeServer()}
  if(a0==='zipInv')return zipAtt('inv');
  if(a0==='zipBk')return zipAtt('bank');
  if(/^(addBk|delBk|bkOk|bkUn|bkView)$/.test(a0))return bkAct(s);
@@ -1171,6 +1193,14 @@ const DBR={
  async listAudit(){return this.q(this.c.from('audit_log').select('id,at,email,branch_id,action,target,detail').order('at',{ascending:false}).limit(400))},
  async fn(name,body){const{data,error}=await this.c.functions.invoke(name,{body});if(error){let m=error.message;try{const j=await error.context.json();if(j&&j.error)m=j.error}catch(e){}throw{code:'fn',message:m}}if(data&&data.error)throw{code:'fn',message:data.error};return data},
  async upload(path,f){const{error}=await this.c.storage.from('invoices').upload(path,f,{upsert:true,contentType:f.type||'application/octet-stream'});if(error)throw error},
+ async wipe(ids){const c=this.c,q=this.q;
+ await q(c.from('bank_expenses').delete().gt('id',0));
+ await q(c.from('month_data').delete().in('branch_id',ids));
+ await q(c.from('branch_items').delete().in('branch_id',ids));
+ const{error:ee}=await c.from('employees').delete().neq('id','');if(ee&&!/relation|does not exist/.test(ee.message))throw ee;
+ const st=c.storage.from('invoices'),rm=async pre=>{for(let k=0;k<50;k++){const{data,error}=await st.list(pre,{limit:1000});if(error||!data||!data.length)return;const files=data.filter(x=>x.id),dirs=data.filter(x=>!x.id);for(const d of dirs)await rm((pre?pre+'/':'')+d.name);if(!files.length)return;const{error:re}=await st.remove(files.map(f=>(pre?pre+'/':'')+f.name));if(re)throw re;if(files.length<1000)return}};
+ for(const id of ids)await rm(id);await rm('bank');
+ try{await c.rpc('log_event',{p_action:'reset_all',p_detail:{branches:ids.length}})}catch(e){}},
  async download(path){const{data,error}=await this.c.storage.from('invoices').download(path);if(error)throw error;return data},
  async log(a,d){await this.c.rpc('log_event',{p_action:a,p_detail:d||{}})}
 };
@@ -1234,21 +1264,23 @@ async function doRefresh(quiet){
  if(!draft)render();
 }
 function scheduleSync(){if(RO||!SBON)return;syncMsg='⏳ جارٍ الحفظ…';updSync();clearTimeout(syncT);syncT=setTimeout(syncNow,700)}
-const saveBarH=()=>`<div data-bk-ok id="savebar"${DIRTY&&!saving?' class="on"':''}><span>✏ عندك تعديلات لسه ماتحفظتش</span><button class="sv" data-act="saveAll">💾 حفظ</button><button class="ud" data-act="undoAll">↩ تراجع عن التعديلات</button></div>`;
+const saveBarH=()=>`<div data-bk-ok id="savebar"${DIRTY&&!saving?' class="on"':''}><span>✏ عندك تعديلات لسه ماتحفظتش</span>${SAVEERR?`<span class="serr">⚠ ${esc(SAVEERR)}</span>`:''}<button class="sv" data-act="saveAll">💾 حفظ</button><button class="ud" data-act="undoAll">↩ تراجع عن التعديلات</button></div>`;
 function updSave(){const e=document.getElementById('savebar');if(e)e.classList.toggle('on',DIRTY&&!saving);const st=document.getElementById('syncst');if(st&&!RO)st.textContent=DIRTY?'● تعديلات غير محفوظة':syncMsg}
 async function saveAll(){
  if(!SBON||(RO&&!BKU())||saving)return;
- if(BKS().some(r=>r.hi&&!r.f&&(BKD.has(String(r.id))))){msg='فيه مصروف بنكي «بفاتورة» من غير مرفق. ارفع المرفق أو خليه «بدون فاتورة» وبعدين احفظ.';return render()}
+ {const nf=BKS().filter(r=>BKD.has(String(r.id))&&r.hi&&!r.f),nd=BKS().filter(r=>BKD.has(String(r.id))&&!okDate(r.d));
+  if(nd.length){SAVEERR=`مصروف بنكي من غير تاريخ صحيح (${nd.map(r=>r.ds||'بدون بيان').join('، ')}). اختار التاريخ وبعدين احفظ.`;msg=SAVEERR;return render()}
+  if(nf.length){SAVEERR=`مصروف بنكي «بفاتورة» من غير مرفق (${nf.map(r=>r.ds||'بدون بيان').join('، ')}). ارفع المرفق أو خليه «بدون فاتورة» وبعدين احفظ.`;msg=SAVEERR;return render()}}
  saving=true;syncMsg='⏳ جارٍ الحفظ…';updSave();updSync();
  let ok=true;
  try{
   if(BKD.size||BKX.length){for(const id of BKX.splice(0))await DB.bkDel(id);for(const k of [...BKD]){const r=BKS().find(z=>String(z.id)===k);if(!r){BKD.delete(k);continue}const row=bkRow(r);if(String(r.id).startsWith('n')){const x=await DB.bkIns(row);r.id=x.id;r.ok=!!x.approved;r.t=x.t||'';r.cl=x.cl||''}else{const x=await DB.bkUpd(r.id,row);if(x){r.t=x.t||'';r.cl=x.cl||'';r.ok=!!x.approved}}BKD.delete(k)}SNAPB=JSON.stringify(BKS())}
-  if(RO){saving=false;DIRTY=false;syncMsg='✔ تم الحفظ';msg='✔ تم حفظ المصروفات البنكية.';return render()}
+  if(RO){saving=false;DIRTY=false;SAVEERR='';syncMsg='✔ تم الحفظ';msg='✔ تم حفظ المصروفات البنكية.';return render()}
   if(isAdm()&&SNAPE!==JSON.stringify(EMPS())||EDEL.length){if(S.empT){for(const id of EDEL.splice(0)){try{await DB.delEmp(id)}catch(e){ok=false;msg='مقدرتش أحذف موظف. اكتب «نهاية العمل» بدل الحذف.'}}if(EMPS().length)await DB.saveEmps(EMPS().map(empRow))}else await DB.setSetting('employees',S.emp);SNAPE=JSON.stringify(EMPS())}
   if(isAdm()&&SNAPS!==null&&SNAPS!==setSnap()){const o=JSON.parse(SNAPS);if(o.co!==S.company)await DB.setSetting('company',S.company);if(JSON.stringify(o.units)!==JSON.stringify(S.units||[]))await DB.setSetting('units',S.units||[]);SNAPS=setSnap()}
   await syncNow();if(/⚠/.test(syncMsg))ok=false;
- }catch(e){ok=false;syncMsg='⚠ تعذّر الحفظ: '+((e&&e.message)||e)}
- saving=false;if(ok){DIRTY=false;syncMsg='✔ تم الحفظ';if(!msg)msg='✔ تم حفظ التعديلات.'}
+ }catch(e){ok=false;syncMsg='⚠ تعذّر الحفظ: '+(/invalid input syntax for type date/.test((e&&e.message)||'')?'فيه تاريخ ناقص أو غلط. ':'')+((e&&e.message)||e)}
+ saving=false;if(ok){DIRTY=false;SAVEERR='';syncMsg='✔ تم الحفظ';msg='✔ تم حفظ التعديلات.'}else SAVEERR=(String(syncMsg||'').replace(/^⚠\s*/,'')||'الحفظ ماتمش.')+' جرّب تاني، ولو فضلت المشكلة اعمل تحديث للصفحة.';
  render();
 }
 function undoAll(){
@@ -1257,7 +1289,7 @@ function undoAll(){
  for(const b of S.branches){const id=BID[b],ik='i|'+id;if(SNAP[ik]!==undefined)S.bi[b]=JSON.parse(SNAP[ik]);else S.bi[b]=[]}
  if(SNAPB!==null)S.bkr=JSON.parse(SNAPB);BKD=new Set();BKX=[];
  if(SNAPE!==null)S.emp=JSON.parse(SNAPE);if(SNAPS!==null){const o=JSON.parse(SNAPS);S.company=o.co;S.units=o.units}EDEL=[];editEmp=null;draft=null;dq=[];
- DIRTY=false;msg='↩ رجعت لآخر حفظ.';render();
+ DIRTY=false;SAVEERR='';msg='↩ رجعت لآخر حفظ.';render();
 }
 function updSync(){const e=document.getElementById('syncst');if(e)e.textContent=syncMsg}
 async function conflictReload(b,k){
@@ -1305,7 +1337,7 @@ function lockUI(){
  app.querySelectorAll('input[type=file]').forEach(f=>{if(keep(f))return;(f.closest('label')||f).remove()});
  app.querySelectorAll('.wr').forEach(el=>{if(!keep(el))el.remove()});
 }
-const HDR=()=>SBON&&ME?`<span class="btn" id="syncst">${esc(RO?'عرض فقط':DIRTY?'● تعديلات غير محفوظة':syncMsg||'✔ محفوظ')}</span><button class="btn" data-act="refresh" title="تحديث">🔄</button><span class="btn">${esc(ME.full_name||ME.email)} · ${ROLEN[ME.role]}</span><button class="btn" data-act="logout">خروج</button>`:`<button class="btn" data-act="seed">بيانات تجريبية</button><button class="btn" data-act="clear">مسح البيانات</button>`;
+const HDR=()=>SBON&&ME?`<span class="btn" id="syncst">${esc(RO?'عرض فقط':DIRTY?'● تعديلات غير محفوظة':syncMsg||'✔ محفوظ')}</span><button class="btn" data-act="refresh" title="تحديث">🔄</button>${ME.role==='admin'?'<button class="btn" data-act="demoSrv">🧪 بيانات تجريبية</button><button class="btn" data-act="wipeSrv" style="color:#c92a2a">🧹 تصفير الحساب</button>':''}<span class="btn">${esc(ME.full_name||ME.email)} · ${ROLEN[ME.role]}</span><button class="btn" data-act="logout">خروج</button>`:`<button class="btn" data-act="seed">بيانات تجريبية</button><button class="btn" data-act="clear">مسح البيانات</button>`;
 function TABX(){
  const allB=(!SBON||ME.role!=='manager')?`<button class="tab${br===ALL?' on':''}" style="--c:#7a4f2e" data-br="${ALL}">كل الفروع</button>`:'';
  const addB=(!SBON||ME.role==='admin')?(showAdd?`<input class="nb" id="nb" placeholder="اسم الفرع الجديد"><button class="pick" data-act="okBr">حفظ</button>`:`<button class="tab add" data-act="showAdd">＋ إضافة فرع</button>`):'';
