@@ -540,7 +540,7 @@ function bkDirty(r){BKD.add(String(r.id));save()}
 async function bkAct(s){
  const[a,x]=s.split(':'),r=BKS().find(z=>String(z.id)===x);
  if(a==='bkView'){if(!r||!r.f)return;try{const f=SBON?await DB.download(r.f):await idb.get(r.f);if(f){const l=document.createElement('a');l.href=URL.createObjectURL(f);l.target='_blank';l.rel='noopener';document.body.appendChild(l);l.click();l.remove()}}catch(e){msg='تعذّر فتح المرفق.';render()}return}
- if(a==='addBk'){if(!BKU()||(SBON&&ME.role==='manager'))return;const b=br===ALL?S.branches[0]:br,nr={_pin:`${yr}|${mi}`,id:'n'+uid(),b,d:defD(),ds:'',tot:'',hi:false,no:'',tax:'',f:'',fn:'',t:'',cl:'',ok:false};BKS().push(nr);bkDirty(nr);return render()}
+ if(a==='addBk'){if(!BKU()||(SBON&&ME.role==='manager'))return;const b=br===ALL?(S.branches.includes('الجوافة')?'الجوافة':S.branches[0]):br,nr={_pin:`${yr}|${mi}`,id:'n'+uid(),b,d:defD(),ds:'',tot:'',hi:false,no:'',tax:'',f:'',fn:'',t:'',cl:'',ok:false};BKS().push(nr);bkDirty(nr);return render()}
  if(!r)return;
  if(a==='delBk'){if(!bkCan(r)||(SBON&&ME.role==='manager'))return;if(!confirm('مسح المصروف ده؟'))return;S.bkr=BKS().filter(z=>z!==r);if(!String(r.id).startsWith('n'))BKX.push(r.id);BKD.delete(String(r.id));save();return render()}
  if((a==='bkOk'||a==='bkUn')&&isAdm()){if(a==='bkOk'&&!r.t){msg='حدد نوع المصروف (غذائية / غير غذائية) قبل الاعتماد.';return render()}if(a==='bkOk'&&r.hi&&!r.f){msg='المصروف ده «بفاتورة» ومفيش ليه مرفق.';return render()}r.ok=a==='bkOk';bkDirty(r);return render()}
