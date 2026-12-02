@@ -196,7 +196,8 @@ const LS='kafid_pro_v1',ALL='__all';
 /* ====== ضع هنا بيانات مشروعك من Supabase (Settings ثم API). اتركها فارغة لتعمل النسخة المحلية القديمة. ====== */
 const SB_URL='https://otuoacutglfortinjync.supabase.co',SB_KEY='sb_publishable_SROS1VMG--I8uI0cgSnJTA_RHhZQ76z';
 const SBON=!!(SB_URL&&SB_KEY)||!!window.__KAFID_DB;
-let S,br,yr=2026,mi=9,pg='home',showAdd=false,_c=0,msg='';
+const CUR=()=>{const d=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Riyadh',year:'numeric',month:'2-digit'}).format(new Date());return[+d.slice(0,4),+d.slice(5,7)-1]};
+let S,br,[yr,mi]=CUR(),pg='home',showAdd=false,_c=0,msg='';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num=v=>{v=parseFloat(v);return isNaN(v)?0:v};
@@ -1068,9 +1069,9 @@ document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&(e.key==='s'|
 window.addEventListener('beforeunload',e=>{if(SBON&&DIRTY){e.preventDefault();e.returnValue=''}});
 app.addEventListener('click',e=>{
  const ef=e.target.closest('[data-ef]');if(ef){EF=ef.dataset.ef;pg='exp';return render()}
- const g=e.target.closest('[data-go]');if(g){if(g.dataset.go==='exp')EF='all';pg=g.dataset.go;msg='';if(SBON&&ME&&ME.role==='admin'){if(pg==='users')loadUsers();if(pg==='log')loadAud()}return render()}
+ const g=e.target.closest('[data-go]');if(g){if(g.dataset.go==='exp')EF='all';if(g.dataset.go==='home')[yr,mi]=CUR();pg=g.dataset.go;msg='';if(SBON&&ME&&ME.role==='admin'){if(pg==='users')loadUsers();if(pg==='log')loadAud()}return render()}
  const m=e.target.closest('[data-mo]');if(m){mi=+m.dataset.mo;draft=null;dq=[];return render()}
- const b=e.target.closest('[data-br]');if(b){br=b.dataset.br;draft=null;dq=[];return render()}
+ const b=e.target.closest('[data-br]');if(b){br=b.dataset.br;[yr,mi]=CUR();draft=null;dq=[];return render()}
  const a=e.target.closest('[data-act]');if(a&&!a.disabled)act(a.dataset.act);
 });
 const okDate=v=>/^\d{4}-\d{2}-\d{2}$/.test(v||'')&&+v.slice(0,4)>=2020&&+v.slice(0,4)<=2100;
