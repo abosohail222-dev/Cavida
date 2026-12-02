@@ -1040,12 +1040,15 @@ app.addEventListener('click',e=>{
  const b=e.target.closest('[data-br]');if(b){br=b.dataset.br;draft=null;dq=[];return render()}
  const a=e.target.closest('[data-act]');if(a&&!a.disabled)act(a.dataset.act);
 });
+app.addEventListener('focusout',e=>{const i=e.target;if(!i||i.type!=='date'||i.dataset.bk===undefined)return;const r=BKS().find(z=>String(z.id)===i.dataset.bk.split(':')[0]);if(!r)return;const[yy,mm]=ymOf(r.d);if(yy!==yr||mm!==mi){msg=`📅 المصروف «${r.ds||'بدون بيان'}» اتنقل لشهر ${AR[mm]} ${yy}، افتح الشهر ده علشان تشوفه.`;setTimeout(render,0)}});
+const okDate=v=>/^\d{4}-\d{2}-\d{2}$/.test(v||'')&&+v.slice(0,4)>=2020&&+v.slice(0,4)<=2100;
 app.addEventListener('input',e=>{
  const i=e.target,p=i.dataset.b;
+ if(i.type==='date'&&!okDate(i.value))return;
  if(i.dataset.efm!==undefined){if(!EFM)return;const f=i.dataset.efm;EFM[f]=i.type==='checkbox'?i.checked:i.value;if(f==='ty'||f==='k'||f==='sd'||f==='c')render();return}
  if(i.dataset.emp!==undefined){if(!isAdm()||RO)return;const[id,f]=i.dataset.emp.split(':'),em=EMPS().find(z=>z.id===id);if(!em)return;em[f]=(f==='h'||f==='bs'||f==='gs')?(i.value===''?'':+i.value):i.value;if(f==='n'&&br&&br!==ALL){const MM=S.mo[`${br}|${yr}|${mi}`],sn=MM&&MM.paySnap&&MM.paySnap.find(z=>z.id===id);if(sn&&!MM.lk){sn.n=i.value;save()}}saveEmp();if(i.tagName==='SELECT')render();return}
  if(i.dataset.xs!==undefined){if(RO||pgView())return;const[b,ix,f]=i.dataset.xs.split('|');if(isLocked(b))return;const L=mo(b,yr,mi).sal,it=L[+ix];if(!it)return;if(f==='b'){if(i.value===b||isLocked(i.value))return render();L.splice(+ix,1);mo(i.value,yr,mi).sal.push(it);save();return render()}it[f]=f==='a'?num(i.value):i.value;save();return}
- if(i.dataset.bk!==undefined){const[id,f]=i.dataset.bk.split(':'),r=BKS().find(z=>String(z.id)===id);if(!r)return;const adm=isAdm();if((f==='t'||f==='cl')?!adm:(!bkCan(r)||(SBON&&ME.role==='manager')))return;r[f]=f==='hi'?i.value==='1':(f==='tot'||f==='tax')?(i.value===''?'':num(i.value)):i.value;if((f==='tot'&&r.hi)||(f==='hi'&&r.hi&&!num(r.tax))){r.tax=r.tot===''?'':vatOf(r.tot);const ti=app.querySelector(`[data-bk="${r.id}:tax"]`);if(ti)ti.value=r.tax}bkDirty(r);if(f==='hi'||f==='t'||f==='b'||f==='d')render();else soft();return}
+ if(i.dataset.bk!==undefined){const[id,f]=i.dataset.bk.split(':'),r=BKS().find(z=>String(z.id)===id);if(!r)return;const adm=isAdm();if((f==='t'||f==='cl')?!adm:(!bkCan(r)||(SBON&&ME.role==='manager')))return;r[f]=f==='hi'?i.value==='1':(f==='tot'||f==='tax')?(i.value===''?'':num(i.value)):i.value;if((f==='tot'&&r.hi)||(f==='hi'&&r.hi&&!num(r.tax))){r.tax=r.tot===''?'':vatOf(r.tot);const ti=app.querySelector(`[data-bk="${r.id}:tax"]`);if(ti)ti.value=r.tax}bkDirty(r);if(f==='hi'||f==='t'||f==='b')render();else soft();return}
  if(!p)return;
  if(RO&&p!=='yr')return;
  if(p==='co'){if(SBON&&ME.role!=='admin')return;S.company=i.value;save();return}
