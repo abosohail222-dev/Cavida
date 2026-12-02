@@ -173,6 +173,7 @@ tr.over td{background:#ffe3e3!important}
 <body>
 <div class="wrap" id="root"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
@@ -212,7 +213,8 @@ const advPlan=(v,iy,im)=>{const n=v.ty==='i'?Math.max(1,Math.round(num(v.k))||1)
 const advPart=(v,iy,im,k)=>{const a=num(v.a),{n,st}=advPlan(v,iy,im),j=k-st;if(!a||j<0||j>=n)return 0;const per=Math.floor(a/n*100)/100;return j===n-1?+(a-per*(n-1)).toFixed(2):per};
 function advDed(b,y,m){const k=ym(y,m),o={};Object.keys(S.mo).forEach(key=>{const[bb,yy,mm]=key.split('|');if(bb!==b)return;(S.mo[key].adv||[]).forEach(v=>{if(!v.e)return;const x=advPart(v,+yy,+mm,k);if(x)o[v.e]=(o[v.e]||0)+x})});return o}
 function otAgg(M){const P={},add=(e,o)=>{if(!e||!o)return;const q=P[e]=P[e]||{note:''};['od','oh','bon','ad','ah','oth'].forEach(k=>q[k]=num(q[k])+num(o[k]));if(o.note)q.note+=(q.note?' · ':'')+o.note};Object.entries(M.pay||{}).forEach(([e,o])=>add(e,o));(M.ot||[]).forEach(o=>add(o.e,o));return P}
-const ALW=500,OTR=1.5;
+const ALW=500,OTR=1.5,VAT=.15;
+const vatOf=t=>+(num(t)-num(t)/(1+VAT)).toFixed(2);
 const salOf=e=>{const b=has(e.bs)?num(e.bs):null,g=has(e.gs)?num(e.gs):null;return{bs:b!==null?b:(g!==null?Math.max(0,g-ALW):0),gs:g!==null?g:(b!==null?b+ALW:0)}};
 function payroll(b,y,m){
  const M=S.mo[`${b}|${y}|${m}`]||mk(),E=M.paySnap||empSnap(b,y,m),P=otAgg(M),AD=advDed(b,y,m);
@@ -272,6 +274,20 @@ function CALC(b,y,m){if(b!==ALL)return calc1(b,y,m);const o={};S.branches.forEac
 const idb={db:null,open(){return new Promise((res,rej)=>{if(this.db)return res(this.db);const q=indexedDB.open('kafid_files',1);q.onupgradeneeded=()=>q.result.createObjectStore('f');q.onsuccess=()=>{this.db=q.result;res(this.db)};q.onerror=()=>rej(q.error)})},
  async put(k,v){const db=await this.open();return new Promise((res,rej)=>{const t=db.transaction('f','readwrite');t.objectStore('f').put(v,k);t.oncomplete=res;t.onerror=()=>rej(t.error)})},
  async get(k){const db=await this.open();return new Promise((res,rej)=>{const q=db.transaction('f').objectStore('f').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}};
+async function zipAtt(kind){
+ if(!window.JSZip){msg='تعذّر تحميل مكتبة الضغط. تأكد من الاتصال بالإنترنت.';return render()}
+ let items=[],name='',rows=null;
+ if(kind==='bank'){const L=bkList();items=L.map((v,i)=>v.f?{n:bkAtt(v,i),get:()=>SBON?DB.download(v.f):idb.get(v.f)}:null).filter(Boolean);name='مرفقات المصروفات البنكية';rows=rBank()}
+ else{if(br===ALL)return;const M=mo(br,yr,mi),b=br;items=M.inv.map((v,i)=>v.f?{n:invAtt(v,i),get:()=>SBON?DB.download(BID[b]+'/'+v.f):idb.get(v.f)}:null).filter(Boolean);name='مرفقات المصروفات التشغيلية';rows=rInv(M)}
+ if(!items.length){msg='مفيش مرفقات في الشهر ده.';return render()}
+ msg=`⏳ جارٍ تجهيز ${items.length} مرفق…`;render();
+ const z=new JSZip(),bad=[];
+ for(const it of items){try{const f=await it.get();if(f)z.file(it.n,f);else bad.push(it.n)}catch(e){bad.push(it.n)}}
+ try{const wb=XLSX.utils.book_new();wb.Workbook={Views:[{RTL:true}]};const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=rows[0].map(()=>({wch:22}));XLSX.utils.book_append_sheet(wb,ws,AR[mi]);z.file('الكشف.xlsx',XLSX.write(wb,{bookType:'xlsx',type:'array'}))}catch(e){}
+ const blob=await z.generateAsync({type:'blob'}),fn=`${S.company} - ${br===ALL?'كل الفروع':br} - ${name} - ${AR[mi]} ${yr}.zip`;
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+ msg=`✔ اتنزل ملف مضغوط فيه ${items.length-bad.length} مرفق ومعاهم شيت Excel بأسماء الملفات.`+(bad.length?` ⚠ ماقدرتش أنزل: ${bad.join('، ')}.`:'');render();
+}
 async function xlm(name,sheets,plain){
  try{
   if(!window.XLSX){msg='تعذّر تحميل مكتبة Excel. تأكد من الاتصال بالإنترنت.';return render()}
@@ -286,7 +302,11 @@ async function xlm(name,sheets,plain){
 const xl=(name,rows)=>xlm(name,[[AR[mi],rows]]);
 /* ---- بناة صفوف Excel ---- */
 const rSales=M=>{const D=M.days,sm=k=>D.reduce((a,d)=>a+num(d[k]),0),R=[['التاريخ','الشبكة بالنظام','الموازنة','الكاش بالنظام','الكاش الفعلي','فرق الشبكة والموازنة','فرق الكاش بالنظام والفعلي','نتيجة الفرق']];let t1=0,t2=0;D.forEach(d=>{const a=num(d.net)-num(d.bud),b=num(d.cash)-num(d.act);t1+=a;t2+=b;R.push([d.d,num(d.net),num(d.bud),num(d.cash),num(d.act),a,b,a+b])});R.push(['الإجمالي',sm('net'),sm('bud'),sm('cash'),sm('act'),t1,t2,t1+t2]);return R};
-const rInv=M=>[['التاريخ','رقم الفاتورة','اسم المورد / بيان المصروف','نوع الفاتورة','بفاتورة','الإجمالي بالضريبة','المبلغ بدون الضريبة','الضريبة'],...M.inv.map(v=>[v.d,v.no||'',v.hi?v.sup:(v.ds!==undefined?v.ds:v.sup),v.t==='food'?'غذائية':'أخرى',v.hi?'نعم':'لا',num(v.tot),v.hi?num(v.tot)-num(v.tax):'',v.hi?num(v.tax):''])];
+const fsafe=t=>String(t||'').replace(/[\\/:*?"<>|\n\r\t]+/g,' ').replace(/\s+/g,' ').trim().slice(0,40);
+const extOf=n=>{const m=String(n||'').match(/\.([a-z0-9]{2,5})$/i);return m?m[1].toLowerCase():'pdf'};
+const attName=(k,d,who,no,fn)=>[String(k).padStart(3,'0'),d||'',fsafe(who),fsafe(no)].filter(Boolean).join('_')+'.'+extOf(fn);
+const invAtt=(v,i)=>v.f?attName(i+1,v.d,v.hi?v.sup:(v.ds!==undefined?v.ds:v.sup),v.no,v.fn):'';
+const rInv=M=>[['التاريخ','رقم الفاتورة','اسم المورد / بيان المصروف','نوع الفاتورة','بفاتورة','الإجمالي بالضريبة','المبلغ بدون الضريبة','الضريبة','المرفق'],...M.inv.map((v,i)=>[v.d,v.no||'',v.hi?v.sup:(v.ds!==undefined?v.ds:v.sup),v.t==='food'?'غذائية':'أخرى',v.hi?'نعم':'لا',num(v.tot),v.hi?num(v.tot)-num(v.tax):'',v.hi?num(v.tax):'',invAtt(v,i)])];
 const rStk=()=>{let to=0,tp=0,tc=0,tv=0;const rws=IT(br).map(it=>{const s=srow(br,yr,mi,it),ov=s.o*s.P,cv=s.c===undefined?null:s.c*s.P;to+=ov;tp+=s.pv;if(s.v!==null){tv+=s.v;tc+=cv}return[it.n,TYP[it.t][0],it.u,+s.P.toFixed(4),s.o,+ov.toFixed(2),s.p,+s.pv.toFixed(2),s.c===undefined?'':s.c,cv===null?'':+cv.toFixed(2),s.q===null?'':+s.q.toFixed(2),s.v===null?'':+s.v.toFixed(2)]});return [['الصنف','النوع','الوحدة','السعر','الكمية أول المدة','القيمة أول المدة','المشتريات (الكمية)','قيمة المشتريات','الكمية آخر المدة (الجرد)','القيمة آخر المدة','كمية الاستهلاك','قيمة الاستهلاك'],...rws,['الإجمالي','','','','',+to.toFixed(2),'',+tp.toFixed(2),'',+tc.toFixed(2),'',+tv.toFixed(2)]]};
 const rInc=()=>{const{L,R}=incList(true);return [['البند','المبلغ','النسبة إلى إجمالي الإيراد'],...L.filter(r=>r.k!=='add').map(r=>r.k==='h'?[r.t,'','']:[r.t,+r.a.toFixed(2),R?+(r.a/R).toFixed(4):''])]};
 const rBuyI=()=>[['الصنف','النوع','الوحدة','سعر الوحدة','الكمية المشتراة في الشهر','قيمة المشتريات'],...IT(br).map(it=>{const s=srow(br,yr,mi,it);return[it.n,TYP[it.t][0],it.u,+s.P.toFixed(4),s.pq,+s.pv.toFixed(2)]})];
@@ -398,9 +418,11 @@ function pgBank(){
  const K=bkKeys(m),cls=K.length?`<div class="card"><h3>📊 غير الغذائية حسب التصنيف (بتروح قائمة الدخل كده)</h3>${TB(TH('التصنيف')+TH('المبلغ','a'),K.map(c=>`<tr${c==='غير مصنف'?' class="over"':''}><td>${esc(c)}</td><td>${V(money(m.bkCl[c]))}</td></tr>`).join(''),`<tfoot><tr><td>الإجمالي</td><td>${V(money(m.bkP))}</td></tr></tfoot>`)}</div>`:'';
  const add=ed?btn('addBk','＋ مصروف بنكي')+' ':'';
  const who=!SBON?'':ME.role==='manager'?'بتشوف هنا المصروفات البنكية بتاعة فرعك (عرض بس).':adm?'السطور الجديدة عليها «🆕 جديد». حدد النوع واكتب التصنيف لغير الغذائية، وبعدين دوس «✔ اعتماد». السطر المعتمد بيتقفل قدام اللي سجله.':ed?'سجّل المصروفات اللي اتصرفت من البنك. أي مصروف «بفاتورة» لازم يكون ليه مرفق (صورة أو PDF). التعديل والمسح متاحين لحد ما الأدمن يعتمد السطر.':'';
- return`<div data-bk-ok>`+ph(`🏦 المصروفات البنكية${all?' — كل الفروع':''}: ${AR[mi]} ${yr}`,add+btn('xlBk','⬇ Excel')+' ')+`<div class="g4">${[['غذائية بفاتورة','fi','#2f9e44'],['غذائية بدون فاتورة','fn','#74b816'],['غير غذائية بفاتورة','pi','#e8590c'],['غير غذائية بدون فاتورة','pn','#f08c00']].map(([n,k,c])=>bx(n,money((m.bk||{})[k]||0),undefined,c,'🏦')).join('')}${bx('الإجمالي',money(m.bkT||0),undefined,'#1864ab','💳')}</div><div class="card"><p class="hint">${who} غير الغذائية بتدخل قائمة الدخل سطر لكل تصنيف، والغذائية مش بتدخل قائمة الدخل (تكلفة المبيعات بتتدخل شهري). اللي لسه ماتحددش نوعه بيتحسب «غير مصنف» لحد ما يتصنف.</p><datalist id="bkcl">${bkAll().map(c=>`<option value="${esc(c)}">`).join('')}</datalist>${TB(h,L.map(row).join('')||'<tr><td colspan="12">مفيش مصروفات بنكية الشهر ده.</td></tr>',ft)}${ed?`<p>${btn('addBk','＋ مصروف بنكي')}</p>`:''}</div>${cls}</div>`;
+ return`<div data-bk-ok>`+ph(`🏦 المصروفات البنكية${all?' — كل الفروع':''}: ${AR[mi]} ${yr}`,add+btn('xlBk','⬇ Excel')+' '+btn('zipBk','📦 تحميل المرفقات')+' ')+`<div class="g4">${[['غذائية بفاتورة','fi','#2f9e44'],['غذائية بدون فاتورة','fn','#74b816'],['غير غذائية بفاتورة','pi','#e8590c'],['غير غذائية بدون فاتورة','pn','#f08c00']].map(([n,k,c])=>bx(n,money((m.bk||{})[k]||0),undefined,c,'🏦')).join('')}${bx('الإجمالي',money(m.bkT||0),undefined,'#1864ab','💳')}</div><div class="card"><p class="hint">${who} غير الغذائية بتدخل قائمة الدخل سطر لكل تصنيف، والغذائية مش بتدخل قائمة الدخل (تكلفة المبيعات بتتدخل شهري). اللي لسه ماتحددش نوعه بيتحسب «غير مصنف» لحد ما يتصنف.</p><datalist id="bkcl">${bkAll().map(c=>`<option value="${esc(c)}">`).join('')}</datalist>${TB(h,L.map(row).join('')||'<tr><td colspan="12">مفيش مصروفات بنكية الشهر ده.</td></tr>',ft)}${ed?`<p>${btn('addBk','＋ مصروف بنكي')}</p>`:''}</div>${cls}</div>`;
 }
-const rBank=()=>[['التاريخ','الفرع','البيان / المورد','المبلغ شامل الضريبة','الفاتورة','رقم الفاتورة','الضريبة','النوع','التصنيف','الحالة'],...(br===ALL?S.branches.flatMap(b=>bkOf(b,yr,mi)):bkOf(br,yr,mi)).map(v=>[v.d||'',v.b,v.ds||'',num(v.tot),v.hi?'بفاتورة':'بدون فاتورة',v.hi?(v.no||''):'',v.hi?num(v.tax):'',v.t==='food'?'غذائية':v.t==='petty'?'غير غذائية':'',v.t==='food'?'':(String(v.cl||'').trim()||'غير مصنف'),v.ok?'معتمد':'جديد'])];
+const bkList=()=>(br===ALL?S.branches.flatMap(b=>bkOf(b,yr,mi)):bkOf(br,yr,mi)).slice().sort((a,b)=>String(a.d).localeCompare(String(b.d)));
+const bkAtt=(v,i)=>v.f?attName(i+1,v.d,(br===ALL?v.b+' ':'')+(v.ds||''),v.no,v.fn||v.f):'';
+const rBank=()=>[['التاريخ','الفرع','البيان / المورد','المبلغ شامل الضريبة','الفاتورة','رقم الفاتورة','الضريبة','النوع','التصنيف','الحالة','المرفق'],...bkList().map((v,i)=>[v.d||'',v.b,v.ds||'',num(v.tot),v.hi?'بفاتورة':'بدون فاتورة',v.hi?(v.no||''):'',v.hi?num(v.tax):'',v.t==='food'?'غذائية':v.t==='petty'?'غير غذائية':'',v.t==='food'?'':(String(v.cl||'').trim()||'غير مصنف'),v.ok?'معتمد':'جديد',bkAtt(v,i)])];
 function pgExp(){
  if(EF==='bank')EF='all';
  if(br===ALL)return ph('🧾 المصروفات التشغيلية')+needBr();
@@ -411,7 +433,7 @@ function pgExp(){
  const grp=(t,hi,lab,c)=>{const a=M.inv.map((v,i)=>[v,i]).filter(([v])=>v.t===t&&!!v.hi===hi),sum=a.reduce((s,[v])=>s+num(v.tot),0);return`<tr class="gr" style="--c:${c}"><td colspan="10">${lab}: ${V(money(sum))} <small>(${a.length} ${a.length===1?'فاتورة':'فواتير'})</small></td></tr>`+(hi||!a.length?'':`<tr class="sh"><th>التاريخ</th><th colspan="2">بيان المصروف</th><th>النوع</th><th>الفاتورة</th><th colspan="3">المبلغ</th><th></th><th></th></tr>`)+a.map(([v,i])=>rowF(v,i)).join('')+(RO?'':`<tr><td colspan="10"><button class="pick" data-act="addInv:${t}${hi?1:0}">＋ إضافة ${hi?'فاتورة':'مصروف (بيان + مبلغ)'}</button></td></tr>`)};
  const rows=(EF!=='petty'?grp('food',true,'🍽 مصروفات غذائية بفاتورة','#2f9e44')+grp('food',false,'🍽 مصروفات غذائية بدون فاتورة','#74b816'):'')+(EF!=='food'?grp('petty',true,'🧩 مصروفات أخرى بفاتورة','#e8590c')+grp('petty',false,'🧩 مصروفات أخرى بدون فاتورة','#f08c00'):'');
  const h=TH('التاريخ')+TH('رقم الفاتورة')+TH('اسم المورد')+TH('النوع')+TH('الفاتورة')+TH('الإجمالي بالضريبة','a')+TH('الضريبة','d')+TH('المبلغ بدون الضريبة','b')+TH('المرفق (يُقرأ تلقائياً)')+TH('');
- return ph(`🧾 المصروفات التشغيلية${EF==='food'?' — الغذائية':EF==='petty'?' — الأخرى':''}: ${AR[mi]} ${yr}`,(RO?'':`<details class="addm"><summary>＋ إضافة ▾</summary><div><b>🍽 غذائية</b><button data-act="addInv:food1">بفاتورة</button><button data-act="addInv:food0">بدون فاتورة (بيان + مبلغ)</button><b>🧩 أخرى</b><button data-act="addInv:petty1">بفاتورة</button><button data-act="addInv:petty0">بدون فاتورة (بيان + مبلغ)</button></div></details> `)+btn('xlInv','⬇ Excel')+' ')+`<div class="g4">${[['غذائية بفاتورة','fi'],['غذائية بدون فاتورة','fn'],['أخرى بفاتورة','pi'],['أخرى بدون فاتورة','pn']].map(([n,k])=>bx(n,money(m.ex[k]),undefined,k[0]==='f'?'#2f9e44':'#e8590c','🧾')).join('')}${bx('الإجمالي',money(m.exT),undefined,'#5f3dc4','💳')}</div>${upCard()}<div class="card"><p class="hint">عند رفع فاتورة (PDF أو صورة) على سطر "بفاتورة" تُقرأ بواسطة Claude وتُعبّأ كل بيانات الفاتورة (التاريخ والرقم والمورد والإجمالي والضريبة). إذا احتوى الملف على أكثر من فاتورة يُنشأ سطر مستقل لكل فاتورة. راجع الأرقام قبل الاعتماد، وكلها قابلة للتعديل. <button class="back" data-act="diag">🔍 فحص القراءة الآلية</button></p>${KEYUI()}${TB(h,rows||'<tr><td colspan="10">لا توجد فواتير.</td></tr>')}</div>`;
+ return ph(`🧾 المصروفات التشغيلية${EF==='food'?' — الغذائية':EF==='petty'?' — الأخرى':''}: ${AR[mi]} ${yr}`,(RO?'':`<details class="addm"><summary>＋ إضافة ▾</summary><div><b>🍽 غذائية</b><button data-act="addInv:food1">بفاتورة</button><button data-act="addInv:food0">بدون فاتورة (بيان + مبلغ)</button><b>🧩 أخرى</b><button data-act="addInv:petty1">بفاتورة</button><button data-act="addInv:petty0">بدون فاتورة (بيان + مبلغ)</button></div></details> `)+btn('xlInv','⬇ Excel')+' '+btn('zipInv','📦 تحميل المرفقات')+' ')+`<div class="g4">${[['غذائية بفاتورة','fi'],['غذائية بدون فاتورة','fn'],['أخرى بفاتورة','pi'],['أخرى بدون فاتورة','pn']].map(([n,k])=>bx(n,money(m.ex[k]),undefined,k[0]==='f'?'#2f9e44':'#e8590c','🧾')).join('')}${bx('الإجمالي',money(m.exT),undefined,'#5f3dc4','💳')}</div>${upCard()}<div class="card"><p class="hint">عند رفع فاتورة (PDF أو صورة) على سطر "بفاتورة" تُقرأ بواسطة Claude وتُعبّأ كل بيانات الفاتورة (التاريخ والرقم والمورد والإجمالي والضريبة). إذا احتوى الملف على أكثر من فاتورة يُنشأ سطر مستقل لكل فاتورة. راجع الأرقام قبل الاعتماد، وكلها قابلة للتعديل. <button class="back" data-act="diag">🔍 فحص القراءة الآلية</button></p>${KEYUI()}${TB(h,rows||'<tr><td colspan="10">لا توجد فواتير.</td></tr>')}</div>`;
 }
 function itemForm(){return`<div class="fm wr"><input id="ni_n" type="text" placeholder="اسم الصنف"><select id="ni_u" title="الوحدة">${unitOpts(UNSEL||'كجم')}</select><input id="ni_u2" type="text" placeholder="وحدة جديدة" style="width:120px">${btn('addUnit','＋ وحدة')}<input id="ni_p" type="number" step="any" placeholder="السعر"><select id="ni_t"><option value="bean">بن</option><option value="wh">أصناف المستودع</option><option value="kit">منتجات المطبخ</option></select>${btn('addItem','＋ إضافة صنف')}</div>`}
 function draftUI(){
@@ -914,6 +936,8 @@ async function act(s){
  if(a0==='refreshLog'){await loadAud();return}
  if(a0==='xlUsers'&&ME&&ME.role==='admin')return xlm('المستخدمون',[['المستخدمون',rUsers()]],1);
  if(a0==='xlLog'&&ME&&ME.role==='admin')return xlm('سجل العمليات',[['السجل',rLog()]],1);
+ if(a0==='zipInv')return zipAtt('inv');
+ if(a0==='zipBk')return zipAtt('bank');
  if(/^(addBk|delBk|bkOk|bkUn|bkView)$/.test(a0))return bkAct(s);
  if(RO&&!(/^(xl|view|rqF)/.test(a0)||(BKU()&&/^(saveAll|undoAll)$/.test(a0))))return;
  const[a,x]=s.split(':'),M=(br===ALL||!br)?null:mo(br,yr,mi);
@@ -1020,7 +1044,7 @@ app.addEventListener('input',e=>{
  if(i.dataset.efm!==undefined){if(!EFM)return;const f=i.dataset.efm;EFM[f]=i.type==='checkbox'?i.checked:i.value;if(f==='ty'||f==='k'||f==='sd'||f==='c')render();return}
  if(i.dataset.emp!==undefined){if(!isAdm()||RO)return;const[id,f]=i.dataset.emp.split(':'),em=EMPS().find(z=>z.id===id);if(!em)return;em[f]=(f==='h'||f==='bs'||f==='gs')?(i.value===''?'':+i.value):i.value;if(f==='n'&&br&&br!==ALL){const MM=S.mo[`${br}|${yr}|${mi}`],sn=MM&&MM.paySnap&&MM.paySnap.find(z=>z.id===id);if(sn&&!MM.lk){sn.n=i.value;save()}}saveEmp();if(i.tagName==='SELECT')render();return}
  if(i.dataset.xs!==undefined){if(RO||pgView())return;const[b,ix,f]=i.dataset.xs.split('|');if(isLocked(b))return;const L=mo(b,yr,mi).sal,it=L[+ix];if(!it)return;if(f==='b'){if(i.value===b||isLocked(i.value))return render();L.splice(+ix,1);mo(i.value,yr,mi).sal.push(it);save();return render()}it[f]=f==='a'?num(i.value):i.value;save();return}
- if(i.dataset.bk!==undefined){const[id,f]=i.dataset.bk.split(':'),r=BKS().find(z=>String(z.id)===id);if(!r)return;const adm=isAdm();if((f==='t'||f==='cl')?!adm:(!bkCan(r)||(SBON&&ME.role==='manager')))return;r[f]=f==='hi'?i.value==='1':(f==='tot'||f==='tax')?(i.value===''?'':num(i.value)):i.value;bkDirty(r);if(f==='hi'||f==='t'||f==='b'||f==='d')render();else soft();return}
+ if(i.dataset.bk!==undefined){const[id,f]=i.dataset.bk.split(':'),r=BKS().find(z=>String(z.id)===id);if(!r)return;const adm=isAdm();if((f==='t'||f==='cl')?!adm:(!bkCan(r)||(SBON&&ME.role==='manager')))return;r[f]=f==='hi'?i.value==='1':(f==='tot'||f==='tax')?(i.value===''?'':num(i.value)):i.value;if((f==='tot'&&r.hi)||(f==='hi'&&r.hi&&!num(r.tax))){r.tax=r.tot===''?'':vatOf(r.tot);const ti=app.querySelector(`[data-bk="${r.id}:tax"]`);if(ti)ti.value=r.tax}bkDirty(r);if(f==='hi'||f==='t'||f==='b'||f==='d')render();else soft();return}
  if(!p)return;
  if(RO&&p!=='yr')return;
  if(p==='co'){if(SBON&&ME.role!=='admin')return;S.company=i.value;save();return}
@@ -1032,7 +1056,7 @@ app.addEventListener('input',e=>{
  else if(k==='s'){const r=M.stk[a]=M.stk[a]||{};if(i.value==='')delete r[f];else r[f]=+i.value}
  else if(k==='i'){const it=IT(br).find(z=>z.id===a);if(it)it.p=num(i.value)}
  else if(k==='bk'){const v=M.bk[+a];if(v){v[f]=f==='hi'?i.value==='1':(f==='d'||f==='ds'||f==='t'||f==='no'||f==='cl')?i.value:num(i.value);if(f==='t'||f==='hi')return save(),render()}}
- else if(k==='v'){const v=M.inv[+a];v[f]=f==='hi'?i.value==='1':(f==='d'||f==='sup'||f==='ds'||f==='t'||f==='no')?i.value:num(i.value);if(f==='tot'||f==='tax')v.ai=v.ai}
+ else if(k==='v'){const v=M.inv[+a];v[f]=f==='hi'?i.value==='1':(f==='d'||f==='sup'||f==='ds'||f==='t'||f==='no')?i.value:num(i.value);if(f==='tot'&&v.hi){v.tax=vatOf(v.tot);const ti=app.querySelector(`[data-b="v:${a}:tax"]`);if(ti)ti.value=v.tax}if(f==='hi'&&v.hi&&num(v.tot)&&!num(v.tax))v.tax=vatOf(v.tot)}
  else if(k==='sk')M.sk=i.value===''?'':+i.value;
  else if(k==='sb')M.sb=i.value===''?'':+i.value;
  else if(k==='iv'){const o=M[a]=M[a]||{};o[f]=i.value===''?'':+i.value}
@@ -1271,7 +1295,7 @@ function lockUI(){
  if(!SBON||!ME||!RO)return;
  const keep=el=>BKU()&&el.closest('[data-bk-ok]');
  app.querySelectorAll('input,select').forEach(el=>{const d=el.dataset;if(keep(el))return;if(d.b==='yr'||d.ck!==undefined||d.cmp!==undefined||d.af!==undefined)return;el.disabled=true});
- app.querySelectorAll('[data-act]').forEach(b=>{if(keep(b))return;if(!/^(xl|view|logout|refresh|bkView)/.test(b.dataset.act))b.remove()});
+ app.querySelectorAll('[data-act]').forEach(b=>{if(keep(b))return;if(!/^(xl|view|logout|refresh|bkView|zip)/.test(b.dataset.act))b.remove()});
  app.querySelectorAll('input[type=file]').forEach(f=>{if(keep(f))return;(f.closest('label')||f).remove()});
  app.querySelectorAll('.wr').forEach(el=>{if(!keep(el))el.remove()});
 }
