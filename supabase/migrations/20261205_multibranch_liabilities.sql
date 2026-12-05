@@ -78,3 +78,6 @@ begin
   new.updated_by := auth.uid(); new.updated_at := now();
   return new;
 end $function$;
+
+grant select, insert, update, delete on public.liabilities to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
