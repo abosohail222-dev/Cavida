@@ -82,7 +82,10 @@ Deno.serve(async (req) => {
           let j: any = {};
           try { j = JSON.parse(t); } catch { /* */ }
           const text = (j?.candidates?.[0]?.content?.parts ?? []).map((p: any) => p?.text ?? '').join('').trim();
-          if (text) return json({ text, model });
+          if (text) {
+            if (kind === 'bud') console.log('bud-read', JSON.stringify({ model, files: list.length, ms: Date.now() - t0, attempts: seen, text: text.slice(0, 800) }));
+            return json({ text, model });
+          }
           break;
         }
         if (st === 401 || st === 403) return json({ error: 'مفتاح Gemini مش شغال (' + st + '). اعمل مفتاح جديد من Google AI Studio.' }, 502);

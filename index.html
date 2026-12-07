@@ -700,6 +700,7 @@ function pgAna(){
 }
 const shrinkImg=async file=>{const bm=await createImageBitmap(file),k=Math.min(1,2000/Math.max(bm.width,bm.height)),cv=document.createElement('canvas');cv.width=Math.round(bm.width*k);cv.height=Math.round(bm.height*k);cv.getContext('2d').drawImage(bm,0,0,cv.width,cv.height);const b=await new Promise(r=>cv.toBlob(r,'image/jpeg',.85));return b?new File([b],(file.name||'img').replace(/\.[^.]+$/,'')+'.jpg',{type:'image/jpeg'}):file};
 const BUDPG={},budK=i=>`${br}|${yr}|${mi}|${i}`;
+const unbusy=M=>{(M.days||[]).forEach(d=>{delete d._busy});(M.inv||[]).forEach(v=>{delete v._busy});return M};
 async function budRead(d,fl){
   d._busy=true;d._err='';render();
   try{const L=[];for(const f of fl){const fid=await saveSrc({f,id:null});if(fid)L.push({f:fid,n:f.name})}if(L.length){d.bfs=L;d.bf=L[0].f;d.bn=L[0].n}}catch(e){}
@@ -1296,7 +1297,7 @@ function hydrate(r){
  S.rq=Array.isArray(r.rq)?r.rq:[];DIRTY=false;SNAPE=JSON.stringify(S.emp||[]);SNAPS=setSnap();
  S.liab=Array.isArray(r.lb)?r.lb.map(lbFrom):[];if(Array.isArray(r.bk)){S.bkr=r.bk.map(bkFrom)}else S.bkr=[];BKD=new Set();BKX=[];SNAPB=JSON.stringify(S.bkr);
  r.it.forEach(x=>{const n=BNAME[x.branch_id];if(!n)return;S.bi[n]=x.items||[];VER['i|'+x.branch_id]=x.version;SNAP['i|'+x.branch_id]=JSON.stringify(S.bi[n])});
- r.mo.forEach(x=>{const n=BNAME[x.branch_id];if(!n)return;const k=`${n}|${x.y}|${x.m}`;S.mo[k]=x.data;mo(n,x.y,x.m);VER[k]=x.version;SNAP[k]=JSON.stringify(S.mo[k])});
+ r.mo.forEach(x=>{const n=BNAME[x.branch_id];if(!n)return;const k=`${n}|${x.y}|${x.m}`;S.mo[k]=unbusy(x.data||{});mo(n,x.y,x.m);VER[k]=x.version;SNAP[k]=JSON.stringify(S.mo[k])});
  RO=ME.role==='owner';
  if((ME.role==='manager'&&br===ALL&&S.branches.length<2)||(br!==ALL&&!S.branches.includes(br))||(br===ALL&&!S.branches.length)||!br)br=S.branches[0];
 }
@@ -1379,7 +1380,7 @@ function updSync(){const e=document.getElementById('syncst');if(e)e.textContent=
 async function conflictReload(b,k){
  const id=BID[b];
  if(k==='items'){const r=await DB.getItems(id);if(r){S.bi[b]=r.items||[];VER['i|'+id]=r.version;SNAP['i|'+id]=JSON.stringify(S.bi[b])}}
- else{const[,y,m]=k.split('|');const r=await DB.getMonth(id,+y,+m);if(r){S.mo[k]=r.data;mo(b,+y,+m);VER[k]=r.version;SNAP[k]=JSON.stringify(S.mo[k])}else{delete S.mo[k];delete VER[k];delete SNAP[k]}}
+ else{const[,y,m]=k.split('|');const r=await DB.getMonth(id,+y,+m);if(r){S.mo[k]=unbusy(r.data||{});mo(b,+y,+m);VER[k]=r.version;SNAP[k]=JSON.stringify(S.mo[k])}else{delete S.mo[k];delete VER[k];delete SNAP[k]}}
  msg='⚠ عدّل مستخدم آخر هذه البيانات أثناء عملك، فحُدّثت لآخر نسخة. راجع آخر إدخال لك وأعده إن لزم.';syncMsg='⚠ تعارض';render();
 }
 async function syncNow(){
@@ -1394,7 +1395,7 @@ async function syncNow(){
     if(v===null||v===undefined){conf=true;await conflictReload(b,'items');continue}
     VER[ik]=v;SNAP[ik]=js}
   }
-  for(const k of Object.keys(S.mo)){const[b,y,m]=k.split('|'),id=BID[b];if(!id)continue;const js=JSON.stringify(S.mo[k]);
+  for(const k of Object.keys(S.mo)){const[b,y,m]=k.split('|'),id=BID[b];if(!id)continue;const js=JSON.stringify(S.mo[k],(kk,vv)=>kk==='_busy'?undefined:vv);
    if(SNAP[k]===js)continue;
    if(SNAP[k]===undefined&&js===EMPTY)continue;
    const v=await DB.saveMonth(id,+y,+m,JSON.parse(js),VER[k]||0);
