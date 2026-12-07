@@ -707,10 +707,20 @@ async function budRead(d,fl){
   try{
    const parts=[];for(const f0 of fl){let f=f0;if(/^image\//.test(f.type)&&f.size>1.2e6){try{f=await shrinkImg(f)}catch(e){}}const b64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=()=>rej(r.error);r.readAsDataURL(f)});parts.push({mime:f.type||'application/pdf',data:b64})}
    if(parts.reduce((a,x)=>a+x.data.length,0)>9e6)throw{message:'الملفات كبيرة (الحد حوالي 6 ميجابايت للكل).'};
-   const r=await DB.fn('read-invoice',parts.length===1?{kind:'bud',mime:parts[0].mime,data:parts[0].data}:{kind:'bud',files:parts}),j=parseJson(r.text||'')||{},ds=Array.isArray(j.days)?j.days:[];
+   const r=await DB.fn('read-invoice',parts.length===1?{kind:'bud',mime:parts[0].mime,data:parts[0].data}:{kind:'bud',files:parts}),j=parseJson(r.text||'')||{};
+   const RC=Array.isArray(j.receipts)?j.receipts.filter(x=>x&&x.schemes):[];
+   if(RC.length){
+    const NM={mada:'مدى',visa:'فيزا',mastercard:'ماستر',amex:'أمريكان',other:'أخرى'},sm={};
+    RC.forEach(x=>Object.entries(x.schemes).forEach(([k,v])=>{const n=num(v);if(n)sm[k]=(sm[k]||0)+n}));
+    const tot=Object.values(sm).reduce((a,b)=>a+b,0);
+    if(!tot)d._err='لم أجد مبالغ في الموازنة. أدخلها يدوياً.';
+    else{d.bud=+tot.toFixed(2);d.bl=Object.entries(sm).map(([k,v])=>(NM[k]||k)+' '+fmt(v)).join(' + ')+' = '+fmt(d.bud)+(RC.length>1?` (${RC.length} إيصال)`:'');const dts=[...new Set(RC.map(x=>x.date).filter(Boolean))];if(dts.length&&!dts.includes(d.d))d._err='تنبيه: تاريخ الإيصال ('+dts.join('، ')+') مختلف عن تاريخ السطر. راجع الرقم.'}
+   }else{
+   const ds=Array.isArray(j.days)?j.days:[];
    const hit=ds.find(x=>x&&x.date===d.d)||(ds.length===1?ds[0]:null);
    if(!hit||hit.amount===null||!isFinite(+hit.amount))d._err='لم أجد مبلغ الموازنة لهذا اليوم في الملف. أدخله يدوياً.';
    else{d.bud=+(+hit.amount).toFixed(2);d.bl=(j.label||'موازنة')+' = '+fmt(d.bud);if(hit.date&&hit.date!==d.d)d._err='تنبيه: تاريخ الملف ('+hit.date+') يختلف عن تاريخ السطر. راجع الرقم.'}
+   }
   }catch(err){d._err=(err&&err.message?err.message:'تعذرت القراءة')+' أدخل الرقم يدوياً.'}
   delete d._busy;save();render();
 }
