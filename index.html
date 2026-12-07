@@ -32,7 +32,7 @@ button,select,input{font:inherit;color:inherit}button{cursor:pointer}
 .tab::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--c)}
 .tab.on{background:var(--c);border-color:var(--c);color:#fff}.tab.on::before{background:#fff}
 .tab.add{border-style:dashed}.tab.add::before{display:none}
-.nb{padding:7px 12px;border:2px solid var(--line);border-radius:12px;width:170px}
+.nb{padding:7px 12px;border:2px solid var(--line);border-radius:12px;width:170px;color:#1d1d1b;background:#fff}
 .lay>main{min-width:0}
 .lay{display:grid;grid-template-columns:190px minmax(0,1fr) 190px;gap:14px;align-items:start}
 .side{position:sticky;top:12px;background:var(--surface);border-radius:22px;padding:12px;display:flex;flex-direction:column;gap:6px}
@@ -439,21 +439,23 @@ const bkAll=()=>[...new Set(BKS().map(r=>String(r.cl||'').trim()).filter(Boolean
 const accList=()=>[...new Set(BKS().filter(r=>r.t!=='food'&&r.t!=='liab').map(r=>String(r.cl||'').trim()).concat(Object.values(S.mo||{}).flatMap(M=>(M.inv||[]).filter(v=>v.t!=='food').map(v=>String(v.ac||'').trim()))).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar'));
 let ACF={a:'',y:null,f:0,t:11};
 function acctRows(a){
+ if(String(a).startsWith('liab:')){const id=a.slice(5),okB=b=>br===ALL||b===br;return BKS().filter(r=>r.t==='liab'&&String(r.lb)===id&&okDate(r.d)&&okB(r.b)&&+r.d.slice(0,4)===ACF.y&&+r.d.slice(5,7)-1>=ACF.f&&+r.d.slice(5,7)-1<=ACF.t).map(r=>({d:r.d,b:r.b,src:'قسط من المصروفات البنكية',ds:r.ds||'',hi:!!r.hi,a:num(r.tot),ok:!!r.ok})).sort((x,z)=>String(x.d).localeCompare(String(z.d)))}
  const out=[],inR=(y,m)=>y===ACF.y&&m>=ACF.f&&m<=ACF.t,okB=b=>br===ALL||b===br;
  Object.entries(S.mo||{}).forEach(([k,M])=>{const[b,y,m]=k.split('|');if(!S.branches.includes(b)||!okB(b)||!inR(+y,+m))return;(M.inv||[]).forEach(v=>{if(v.t==='food')return;if((String(v.ac||'').trim()||'غير مصنف')!==a)return;out.push({d:v.d||'',b,src:'المصروفات التشغيلية',ds:v.hi?[v.sup,v.no?'فاتورة '+v.no:''].filter(Boolean).join(' — '):(v.ds!==undefined?v.ds:v.sup)||'',hi:!!v.hi,a:num(v.tot),ok:null})})});
  BKS().forEach(r=>{if(r.t==='food'||r.t==='liab'||!okDate(r.d))return;if((String(r.cl||'').trim()||'غير مصنف')!==a)return;if(!okB(r.b)||!inR(+r.d.slice(0,4),+r.d.slice(5,7)-1))return;out.push({d:r.d,b:r.b,src:'المصروفات البنكية',ds:r.ds||'',hi:!!r.hi,a:num(r.tot),ok:!!r.ok})});
  return out.sort((x,z)=>String(x.d).localeCompare(String(z.d)));
 }
-const acctOpts=()=>{const L=accList();if(!L.includes('غير مصنف'))L.push('غير مصنف');return L};
+const acctOpts=()=>{const L=accList();if(!L.includes('غير مصنف'))L.push('غير مصنف');return L.map(c=>[c,c]).concat(LBS().map(l=>['liab:'+l.id,'📒 التزام: '+l.n]))};
+const acctName=a=>String(a).startsWith('liab:')?'التزام: '+((LBS().find(l=>String(l.id)===a.slice(5))||{}).n||''):a;
 function pgAcct(){
- if(ACF.y===null)ACF.y=yr;const L=acctOpts();if(!ACF.a||!L.includes(ACF.a))ACF.a=L[0]||'';
+ if(ACF.y===null)ACF.y=yr;const L=acctOpts();if(!ACF.a||!L.some(x=>x[0]===ACF.a))ACF.a=(L[0]||[''])[0];const isL=String(ACF.a).startsWith('liab:'),LB=isL?LBS().find(l=>String(l.id)===ACF.a.slice(5)):null;
  const A=ACF.a?acctRows(ACF.a):[];let run=0;
  const sel=(k,opts)=>`<select data-acf="${k}">${opts.map(([v,t])=>`<option value="${esc(String(v))}"${String(ACF[k])===String(v)?' selected':''}>${esc(t)}</option>`).join('')}</select>`;
  const ys=[...new Set([yr,ACF.y,...Object.keys(S.mo||{}).map(k=>+k.split('|')[1])])].filter(x=>x>2000).sort();
  const rows=A.map(x=>{run+=x.a;return`<tr${x.ok===false?' class="over"':''}><td>${esc(x.d)}</td><td>${esc(x.b)}</td><td>${x.src}</td><td>${esc(x.ds)}</td><td>${x.hi?'بفاتورة':'بدون فاتورة'}</td><td>${V(fmt(x.a))}</td><td>${V(fmt(run))}</td><td>${x.ok===null?'—':x.ok?'<span style="color:#2f9e44;font-weight:700">✔</span>':'لسه'}</td></tr>`}).join('');
  const tot=A.reduce((s,x)=>s+x.a,0);
- const f=`<div class="fm wr"><label>الحساب ${sel('a',L.map(c=>[c,c]))}</label><label>السنة ${sel('y',ys.map(y=>[y,y]))}</label><label>من شهر ${sel('f',AR.map((n,i)=>[i,n]))}</label><label>لحد شهر ${sel('t',AR.map((n,i)=>[i,n]))}</label></div><p class="hint">بيجمع الحساب من المصروفات التشغيلية (غير الغذائية) والمصروفات البنكية (غير الغذائية). ${br===ALL?'بيعرض كل الفروع، واختار فرع من فوق عشان تشوف فرع واحد.':'بيعرض فرع '+esc(br)+' بس، واختار «كل الفروع» من فوق عشان تشوف الكل.'} السطور الحمرا مصروفات بنكية لسه ما اتعتمدتش.</p>`;
- return ph(`🔎 كشف حساب${ACF.a?': '+esc(ACF.a):''} — ${br===ALL?'كل الفروع':esc(br)}`,btn('xlAcct','⬇ Excel')+' ')+`<div class="card">${f}</div><div class="g4">${bx('إجمالي الحساب',money(tot),undefined,'#5c940d','🔎')}${bx('عدد الحركات',String(A.length),undefined,'#1864ab','🧾')}</div><div class="card">${TB(TH('التاريخ')+TH('الفرع')+TH('المصدر')+TH('البيان')+TH('الفاتورة')+TH('المبلغ','a')+TH('الرصيد التراكمي','b')+TH('الاعتماد'),rows||'<tr><td colspan="8">مفيش حركات على الحساب ده في الفترة دي.</td></tr>',A.length?`<tfoot><tr><td colspan="5"><b>الإجمالي</b></td><td>${V(fmt(tot))}</td><td colspan="2"></td></tr></tfoot>`:'')}</div>`;
+ const f=`<div class="fm wr"><label>الحساب ${sel('a',L)}</label><label>السنة ${sel('y',ys.map(y=>[y,y]))}</label><label>من شهر ${sel('f',AR.map((n,i)=>[i,n]))}</label><label>لحد شهر ${sel('t',AR.map((n,i)=>[i,n]))}</label></div><p class="hint">بيجمع الحساب من المصروفات التشغيلية (غير الغذائية) والمصروفات البنكية (غير الغذائية)، والالتزامات بتظهر أقساطها من المصروفات البنكية (والالتزامات مش بتدخل قائمة الدخل). ${br===ALL?'بيعرض كل الفروع، واختار فرع من فوق عشان تشوف فرع واحد.':'بيعرض فرع '+esc(br)+' بس، واختار «كل الفروع» من فوق عشان تشوف الكل.'} السطور الحمرا مصروفات بنكية لسه ما اتعتمدتش.</p>`;
+ return ph(`🔎 كشف حساب${ACF.a?': '+esc(acctName(ACF.a)):''} — ${br===ALL?'كل الفروع':esc(br)}`,btn('xlAcct','⬇ Excel')+' ')+`<div class="card">${f}</div><div class="g4">${isL&&LB?bx('إجمالي الالتزام',money(LB.tot),undefined,'#c2255c','📒')+bx('المدفوع قبل التسجيل',money(LB.p0),undefined,'#868e96','⏮')+bx('أقساط الفترة',money(tot),undefined,'#2f9e44','✅')+bx('المتبقي الحالي',money(num(LB.tot)-num(LB.p0)-lbPaid(LB.id)),undefined,'#e8590c','⏳'):bx('إجمالي الحساب',money(tot),undefined,'#5c940d','🔎')}${bx('عدد الحركات',String(A.length),undefined,'#1864ab','🧾')}</div><div class="card">${TB(TH('التاريخ')+TH('الفرع')+TH('المصدر')+TH('البيان')+TH('الفاتورة')+TH('المبلغ','a')+TH('الرصيد التراكمي','b')+TH('الاعتماد'),rows||'<tr><td colspan="8">مفيش حركات على الحساب ده في الفترة دي.</td></tr>',A.length?`<tfoot><tr><td colspan="5"><b>الإجمالي</b></td><td>${V(fmt(tot))}</td><td colspan="2"></td></tr></tfoot>`:'')}</div>`;
 }
 const rAcct=()=>[['التاريخ','الفرع','المصدر','البيان','الفاتورة','المبلغ','الاعتماد'],...acctRows(ACF.a).map(x=>[x.d,x.b,x.src,x.ds,x.hi?'بفاتورة':'بدون فاتورة',x.a,x.ok===null?'':x.ok?'معتمد':'لسه'])];
 const bkEvery=()=>br===ALL||!!(SBON&&ME&&ME.role==='owner');
@@ -1165,7 +1167,7 @@ async function act(s){
  else if(a==='xlSales')return xl('المبيعات',rSales(M));
  else if(a==='xlInv')return xl('الفواتير',rInv(M));
  else if(a==='xlBk')return xl('المصروفات البنكية',rBank());
- else if(a==='xlAcct')return xlm(`كشف حساب ${ACF.a} - ${br===ALL?'كل الفروع':br} - ${AR[ACF.f]} إلى ${AR[ACF.t]} ${ACF.y}`,[[ACF.a||'كشف',rAcct()]],true);
+ else if(a==='xlAcct')return xlm(`كشف حساب ${acctName(ACF.a)} - ${br===ALL?'كل الفروع':br} - ${AR[ACF.f]} إلى ${AR[ACF.t]} ${ACF.y}`,[[acctName(ACF.a).replace(/[:\\\/?*\[\]]/g,' ').slice(0,28)||'كشف',rAcct()]],true);
  else if(a==='xlStk')return xl('الجرد',rStk());
  else if(a==='xlInc')return xl('قائمة الدخل',rInc());
  else if(a==='xlBuy')return xlm('المخزون',[['أصناف المخزون',rBuyI()],['فواتير المشتريات',rBuyP(M)]]);
