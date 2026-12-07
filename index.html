@@ -217,7 +217,7 @@ const mo=(b,y,m)=>{const k=`${b}|${y}|${m}`,M=S.mo[k]||(S.mo[k]=mk());if(!M.pur)
 const isAdm=()=>!SBON||!!(ME&&ME.role==='admin');
 const isLocked=(b,y,m)=>{b=b===undefined?br:b;if(!S||!b||b===ALL)return false;const M=S.mo[`${b}|${y===undefined?yr:y}|${m===undefined?mi:m}`];return!!(M&&M.lk)};
 const pgView=()=>false;let DIRTY=false,EDEL=[],SNAPE=null,SNAPS=null,saving=false,SAVEERR='';
-const setSnap=()=>JSON.stringify({co:S.company,units:S.units||[]});
+const setSnap=()=>JSON.stringify({co:S.company,units:S.units||[],term:S.term||{}});
 const ym=(y,m)=>y*12+m,pYM=v=>{const t=/^(\d{4})-(\d{2})$/.exec(v||'');return t?(+t[1])*12+(+t[2]-1):null},ymS=k=>`${Math.floor(k/12)}-${String(k%12+1).padStart(2,'0')}`;
 const EMPS=()=>S.emp||(S.emp=[]);
 function empsOf(b,y,m){const k=ym(y,m);return EMPS().filter(e=>e.b===b&&(pYM(e.s)===null||pYM(e.s)<=k)&&(pYM(e.e)===null||pYM(e.e)>=k))}
@@ -334,7 +334,7 @@ async function xlm(name,sheets,plain){
 }
 const xl=(name,rows)=>xlm(name,[[AR[mi],rows]]);
 /* ---- بناة صفوف Excel ---- */
-const rSales=M=>{const D=M.days,sm=k=>D.reduce((a,d)=>a+num(d[k]),0),R=[['التاريخ','الشبكة بالنظام','الموازنة','الكاش بالنظام','الكاش الفعلي','فرق الشبكة والموازنة','فرق الكاش بالنظام والفعلي','نتيجة الفرق']];let t1=0,t2=0;D.forEach(d=>{const a=num(d.net)-num(d.bud),b=num(d.cash)-num(d.act);t1+=a;t2+=b;R.push([d.d,num(d.net),num(d.bud),num(d.cash),num(d.act),a,b,a+b])});R.push(['الإجمالي',sm('net'),sm('bud'),sm('cash'),sm('act'),t1,t2,t1+t2]);return R};
+const rSales=M=>{const D=M.days,sm=k=>D.reduce((a,d)=>a+num(d[k]),0),R=[['التاريخ','الشبكة بالنظام','الموازنة','البنك','الكاش بالنظام','الكاش الفعلي','فرق الشبكة والموازنة','فرق الموازنة والبنك','فرق الكاش بالنظام والفعلي','نتيجة الفرق']];let t1=0,t2=0,t3=0;D.forEach(d=>{const a=num(d.net)-num(d.bud),b=num(d.cash)-num(d.act),c=num(d.bud)-num(d.bank);t1+=a;t2+=b;t3+=c;R.push([d.d,num(d.net),num(d.bud),num(d.bank),num(d.cash),num(d.act),a,c,b,a+b])});R.push(['الإجمالي',sm('net'),sm('bud'),sm('bank'),sm('cash'),sm('act'),t1,t3,t2,t1+t2]);return R};
 const fsafe=t=>String(t||'').replace(/[\\/:*?"<>|\n\r\t]+/g,' ').replace(/\s+/g,' ').trim().slice(0,40);
 const extOf=n=>{const m=String(n||'').match(/\.([a-z0-9]{2,5})$/i);return m?m[1].toLowerCase():'pdf'};
 const attName=(k,d,who,no,fn)=>[String(k).padStart(3,'0'),d||'',fsafe(who),fsafe(no)].filter(Boolean).join('_')+'.'+extOf(fn);
@@ -728,15 +728,44 @@ const budFiles=d=>d.bfs&&d.bfs.length?d.bfs:(d.bf?[{f:d.bf,n:d.bn}]:[]);
 const budCell=(d,i)=>{const F=budFiles(d),P=BUDPG[budK(i)]||[];if(RO)return F.length?F.map((x,j)=>`<button class="back" data-act="viewD:${i}:${j}">📎 ${F.length>1?(j+1)+'. ':''}${esc((x.n||'عرض').slice(0,18))}</button> `).join(''):'—';if(d._busy)return'⏳ جارٍ قراءة الموازنة…';
  if(P.length)return`<div class="hint">📷 ${P.length} صفحة جاهزة</div><label class="ck">➕ صوّر صفحة كمان<input type="file" accept="image/*" capture="environment" data-budadd="${i}" hidden></label> <label class="ck">🖼 من الصور<input type="file" accept="application/pdf,image/*" multiple data-budadd="${i}" hidden></label> <button class="pick" data-act="budGo:${i}">✅ خلصت، اقرا الموازنة</button> <button class="del" data-act="budX:${i}">✖</button>`;
  return F.map((x,j)=>`<button class="back" data-act="viewD:${i}:${j}" title="${esc(x.n||'')}">📎 ${F.length>1?(j+1)+'. ':''}${esc((x.n||'عرض').slice(0,18))}</button> `).join('')+`<label class="ck">📷 صوّر الموازنة<input type="file" accept="image/*" capture="environment" data-budadd="${i}" hidden></label> <label class="ck">⬆ ${F.length?'استبدال':'رفع'} ملفات<input type="file" accept="application/pdf,image/*" multiple data-bud="${i}" hidden></label>`+(d.bl?`<div class="hint">قُرئ: ${esc(d.bl)}</div>`:'')+(d._err?`<div class="alert">${esc(d._err)}</div>`:'')};
+let BKUP=null;
+const termOf=b=>String((S.term||{})[b]||'').split(/[\s,،;\/]+/).map(x=>x.trim()).filter(x=>/^\d{4,}$/.test(x));
+const nAmt=v=>{if(typeof v==='number')return v;const t=String(v||'').replace(/[,\s]/g,'').replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c));const n=parseFloat(t);return isNaN(n)?0:n};
+const ymd=dt=>`${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
+const cellDate=v=>{if(v instanceof Date&&!isNaN(v))return new Date(v.getFullYear(),v.getMonth(),v.getDate(),12);if(typeof v==='number'&&v>30000&&v<80000){const d=new Date(Math.round((v-25569)*864e5));return new Date(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate(),12)}const s=String(v||'').trim();let m=s.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);if(m)return new Date(+m[1],+m[2]-1,+m[3],12);m=s.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})/);if(m)return new Date(+m[3],+m[2]-1,+m[1],12);return null};
+function bankParse(wb){
+ const ws=wb.Sheets[wb.SheetNames[0]],A=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:''});
+ const hi=A.findIndex(r=>r.some(c=>/^دائن$|credit/i.test(String(c).trim()))&&r.some(c=>/date|تاريخ/i.test(String(c))));
+ if(hi<0)throw{message:'مش لاقي صف العناوين في الكشف (لازم يكون فيه عمود «دائن» وعمود تاريخ).'};
+ const H=A[hi].map(c=>String(c).trim()),iC=H.findIndex(c=>/^دائن$|credit/i.test(c)),iD=H.findIndex(c=>/date|تاريخ/i.test(c));
+ const T={};S.branches.forEach(b=>termOf(b).forEach(t=>{T[t]=b}));
+ if(!Object.keys(T).length)throw{message:'اكتب رقم الماكينة لكل فرع الأول (في خانة «أرقام الماكينات»).'};
+ const agg={},un=[];
+ A.slice(hi+1).forEach(r=>{const amt=nAmt(r[iC]);if(!(amt>0))return;const txt=r.map((c,j)=>j===iC?'':String(c)).join(' ');const toks=txt.match(/\d{4,}/g)||[];const t=toks.find(x=>T[x]);
+  const pd=cellDate(r[iD]);if(!t){if(/نقاط البيع|POS|RECON/i.test(txt))un.push({d:pd?ymd(pd):'',amt,txt:txt.replace(/\s+/g,' ').trim().slice(0,90)});return}
+  const m=txt.match(/\b[A-Z]{2}(\d{2})(\d{2})(\d{2})\b/);let sd=null;if(m){const x=new Date(2000+ +m[1],+m[2]-1,+m[3],12);if(!isNaN(x))sd=x}
+  if(!sd&&pd){sd=new Date(pd);sd.setDate(sd.getDate()-1)}if(!sd)return;
+  const b=T[t],k=b+'|'+ymd(sd);(agg[k]=agg[k]||{b,d:ymd(sd),amt:0,n:0}).amt+=amt;agg[k].n++});
+ const rows=Object.values(agg).sort((a,b)=>a.b.localeCompare(b.b,'ar')||a.d.localeCompare(b.d));rows.forEach(x=>x.amt=+x.amt.toFixed(2));
+ return{rows,un};
+}
+function bankApply(){if(!BKUP||!isAdm())return;let n=0;BKUP.rows.forEach(x=>{const[y,m]=[+x.d.slice(0,4),+x.d.slice(5,7)-1],M=mo(x.b,y,m);let d=M.days.find(z=>z.d===x.d);if(!d){d={d:x.d};M.days.push(d);M.days.sort((a,b)=>String(a.d).localeCompare(String(b.d)))}d.bank=x.amt;n++});BKUP=null;save();msg=`✔ اتنزلت ${n} مبلغ في عمود البنك. دوس حفظ.`;render()}
+function bankCard(){
+ if(!isAdm()||RO)return'';
+ const tr=S.branches.map(b=>`<label>${esc(b)}<input data-term="${esc(b)}" value="${esc((S.term||{})[b]||'')}" placeholder="رقم الماكينة" style="width:150px" inputmode="numeric"></label>`).join('');
+ const pv=BKUP?`<div style="margin-top:10px"><h3>مراجعة قبل التنزيل</h3>${TB(TH('الفرع')+TH('يوم المبيعات')+TH('المبلغ في البنك','c')+TH('عدد الإيداعات'),BKUP.rows.map(x=>`<tr><td>${esc(x.b)}</td><td>${esc(x.d)}</td><td>${V(fmt(x.amt))}</td><td>${x.n}</td></tr>`).join('')||'<tr><td colspan="4">مالقيتش إيداعات لأرقام الماكينات دي.</td></tr>')}${BKUP.un.length?`<div class="alert">⚠ ${BKUP.un.length} إيداع نقاط بيع مالقيتلوش فرع (رقم الماكينة مش متسجل): ${BKUP.un.slice(0,5).map(u=>esc(u.d+' — '+fmt(u.amt)+' — '+u.txt)).join('<br>')}</div>`:''}<p class="hint">المبلغ بيتحط على يوم المبيعات (اليوم اللي قبل الإيداع، ومن كود التاريخ في الوصف لو موجود)، ولو اليوم مش موجود في الجدول بيتضاف. لو اليوم ليه رقم بنك قديم بيتبدل.</p>${BKUP.rows.length?btn('bankGo','✅ نزّل في عمود البنك'):''} ${btn('bankX','✖ إلغاء')}</div>`:'';
+ return`<div class="card" style="border-top:6px solid #1864ab"><h3>🏦 التنزيلات البنكية (كشف البنك لكل الفروع)</h3><div class="fm wr"><b>أرقام الماكينات:</b> ${tr}</div><p class="hint">اكتب رقم الماكينة (أو أكتر من رقم بينهم فاصلة) اللي بيظهر في وصف الإيداع في كشف البنك، وبعدين ارفع Excel الكشف.</p><label style="display:inline-block;background:#1864ab;color:#fff;padding:9px 16px;border-radius:12px;font-weight:700;cursor:pointer">⬆ رفع كشف البنك (Excel)<input type="file" accept=".xlsx,.xls,.csv" data-bankup="1" hidden></label>${pv}</div>`;
+}
 function pgSalesL(){
- if(br===ALL)return ph('📋 تفاصيل المبيعات')+needBr();
+ if(br===ALL)return ph('📋 تفاصيل المبيعات')+bankCard()+needBr();
  const M=mo(br,yr,mi),sm=k=>M.days.reduce((a,d)=>a+num(d[k]),0),f=x=>V(fmt(x),x<0?'neg':'');
  let T1=0,T2=0;
- const rows=M.days.map((d,i)=>{const d1=num(d.net)-num(d.bud),d2=num(d.cash)-num(d.act);T1+=d1;T2+=d2;
-  return`<tr><td>${IN(`d:${i}:d`,d.d,'date')}</td>${['net','bud','cash','act'].map(k=>`<td>${IN(`d:${i}:${k}`,d[k])}</td>`).join('')}<td>${f(d1)}</td><td>${f(d2)}</td><td>${f(d1+d2)}</td><td>${budCell(d,i)}</td><td><button class="del" data-act="delDay:${i}">🗑</button></td></tr>`}).join('');
- const h=TH('التاريخ')+TH('الشبكة بالنظام','a')+TH('الموازنة','c')+TH('الكاش بالنظام','a')+TH('الكاش الفعلي','c')+TH('فرق الشبكة والموازنة','d')+TH('فرق الكاش بالنظام والفعلي','d')+TH('نتيجة الفرق','e')+TH('موازنة PDF')+TH('');
- const foot=`<tfoot><tr><td>الإجمالي</td>${['net','bud','cash','act'].map(k=>`<td>${V(fmt(sm(k)))}</td>`).join('')}<td>${f(T1)}</td><td>${f(T2)}</td><td>${f(T1+T2)}</td><td></td><td></td></tr></tfoot>`;
- return ph(`📋 تفاصيل المبيعات: ${AR[mi]} ${yr}`,btn('addDay','＋ إضافة يوم')+' '+btn('xlSales','⬇ Excel')+' ')+`<div class="card"><p class="hint">فرق الشبكة = الشبكة بالنظام − الموازنة. فرق الكاش = الكاش بالنظام − الكاش الفعلي (الموجب يعني نقصاً في الفعلي). نتيجة الفرق = مجموع الفرقين. إيرادات الشبكة في الرئيسية وقائمة الدخل = إجمالي الموازنة، وإيرادات الكاش = إجمالي الكاش الفعلي. أرصدة شركات التوصيل تُدخل مرة واحدة شهرياً من قائمة الدخل.</p>${TB(h,rows||'<tr><td colspan="10">لا توجد أيام. أضف يوماً.</td></tr>',foot)}</div>`;
+ let T3=0;
+ const rows=M.days.map((d,i)=>{const d1=num(d.net)-num(d.bud),d2=num(d.cash)-num(d.act),d3=num(d.bud)-num(d.bank);T1+=d1;T2+=d2;T3+=d3;
+  return`<tr><td>${IN(`d:${i}:d`,d.d,'date')}</td>${['net','bud','bank','cash','act'].map(k=>`<td>${IN(`d:${i}:${k}`,d[k])}</td>`).join('')}<td>${f(d1)}</td><td>${f(d3)}</td><td>${f(d2)}</td><td>${f(d1+d2)}</td><td>${budCell(d,i)}</td><td><button class="del" data-act="delDay:${i}">🗑</button></td></tr>`}).join('');
+ const h=TH('التاريخ')+TH('الشبكة بالنظام','a')+TH('الموازنة','c')+TH('البنك','c')+TH('الكاش بالنظام','a')+TH('الكاش الفعلي','c')+TH('فرق الشبكة والموازنة','d')+TH('فرق الموازنة والبنك','d')+TH('فرق الكاش بالنظام والفعلي','d')+TH('نتيجة الفرق','e')+TH('موازنة PDF')+TH('');
+ const foot=`<tfoot><tr><td>الإجمالي</td>${['net','bud','bank','cash','act'].map(k=>`<td>${V(fmt(sm(k)))}</td>`).join('')}<td>${f(T1)}</td><td>${f(T3)}</td><td>${f(T2)}</td><td>${f(T1+T2)}</td><td></td><td></td></tr></tfoot>`;
+ return ph(`📋 تفاصيل المبيعات: ${AR[mi]} ${yr}`,btn('addDay','＋ إضافة يوم')+' '+btn('xlSales','⬇ Excel')+' ')+bankCard()+`<div class="card"><p class="hint">فرق الشبكة = الشبكة بالنظام − الموازنة. فرق الموازنة والبنك = الموازنة − البنك (الموجب يعني إن البنك نازل أقل). فرق الكاش = الكاش بالنظام − الكاش الفعلي (الموجب يعني نقصاً في الفعلي). نتيجة الفرق = مجموع الفرقين. إيرادات الشبكة في الرئيسية وقائمة الدخل = إجمالي الموازنة، وإيرادات الكاش = إجمالي الكاش الفعلي. أرصدة شركات التوصيل تُدخل مرة واحدة شهرياً من قائمة الدخل.</p>${TB(h,rows||'<tr><td colspan="12">لا توجد أيام. أضف يوماً.</td></tr>',foot)}</div>`;
 }
 function pgSal(){
  if(SBON&&ME&&ME.role==='manager')return ph('👥 الرواتب')+`<div class="card"><p class="hint">صفحة الرواتب للمدير والملاك بس.</p></div>`;
@@ -1055,6 +1084,8 @@ async function act(s){
  if(a0==='wipeSrv'){if(DIRTY&&!confirm('عندك تعديلات لسه ماتحفظتش وهتضيع مع التصفير. تكمّل؟'))return;return wipeServer()}
  if(a0==='zipInv')return zipAtt('inv');
  if(a0==='zipBk')return zipAtt('bank');
+ if(a0==='bankGo')return bankApply();
+ if(a0==='bankX'){BKUP=null;return render()}
  if(/^(addLb|delLb)$/.test(a0))return lbAct(s);
  if(/^(addBk|delBk|bkOk|bkUn|bkView)$/.test(a0))return bkAct(s);
  if(RO&&!(/^(xl|view|rqF)/.test(a0)||(BKU()&&/^(saveAll|undoAll)$/.test(a0))))return;
@@ -1203,6 +1234,8 @@ app.addEventListener('change',async e=>{
  if(!S||(SBON&&!ME))return;
  if(i.dataset.dls!==undefined){const f=i.files[0];i.value='';if(!f||RO||br===ALL||!DL.some(x=>x[0]===i.dataset.dls))return;try{if(!window.XLSX)throw{message:'تعذّر تحميل مكتبة Excel.'};DLP=dlParse(XLSX.read(await f.arrayBuffer(),{type:'array'}),f.name);const was=DLP.k;DLP.k=i.dataset.dls;if(was==='kt'&&DLP.k!=='kt'&&!DLP.est)DLP.type+=' ⚠ التنسيق يطابق كشف كيتا، تأكد أنك رفعته على الشركة الصحيحة';msg=''}catch(err){DLP=null;msg='تعذرت قراءة الملف: '+((err&&err.message)||'')}render();return}
  if(i.dataset.acf!==undefined){const k=i.dataset.acf;ACF[k]=k==='a'?i.value:+i.value;if(k==='f'&&ACF.t<ACF.f)ACF.t=ACF.f;if(k==='t'&&ACF.f>ACF.t)ACF.f=ACF.t;return render()}
+ if(i.dataset.term!==undefined){if(!isAdm()||RO)return;S.term=Object.assign({},S.term||{},{[i.dataset.term]:i.value.trim()});save();return}
+ if(i.dataset.bankup!==undefined){const f=i.files[0];i.value='';if(!f||!isAdm()||RO)return;try{if(!window.XLSX)throw{message:'تعذّر تحميل مكتبة Excel.'};BKUP=bankParse(XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:true}));msg=''}catch(e){BKUP=null;msg='تعذّرت قراءة الكشف: '+((e&&e.message)||e)}return render()}
  if(i.dataset.lb!==undefined)return lbChange(i);
  if(i.dataset.u!==undefined)return userChange(i);
  if(i.dataset.af!==undefined){if(i.dataset.af==='u')audU=i.value;else audB=i.value;render();return}
@@ -1301,7 +1334,7 @@ const DB=window.__KAFID_DB||DBR;
 function hydrate(r){
  BID={};BNAME={};VER={};SNAP={};
  S={company:'Cavida',cur:'ر.س',branches:[],bi:{},mo:{}};
- r.st.forEach(x=>{if(x.key==='company')S.company=x.value;if(x.key==='currency')S.cur=x.value;if(x.key==='units'&&Array.isArray(x.value))S.units=x.value;if(x.key==='adv_window'&&x.value&&typeof x.value==='object')S.advw=x.value;if(x.key==='employees'&&Array.isArray(x.value))S.emp=x.value});
+ r.st.forEach(x=>{if(x.key==='company')S.company=x.value;if(x.key==='currency')S.cur=x.value;if(x.key==='units'&&Array.isArray(x.value))S.units=x.value;if(x.key==='adv_window'&&x.value&&typeof x.value==='object')S.advw=x.value;if(x.key==='pos_terminals'&&x.value&&typeof x.value==='object'){S.term={};Object.entries(x.value).forEach(([id,v])=>{const n=BNAME[id];if(n)S.term[n]=String(v||'')})}if(x.key==='employees'&&Array.isArray(x.value))S.emp=x.value});
  r.br.forEach(b=>{BID[b.name]=b.id;BNAME[b.id]=b.name;S.branches.push(b.name);S.bi[b.name]=[]});
  EDEL=[];if(Array.isArray(r.em)){S.empT=true;S.emp=r.em.map(x=>({id:x.id,n:x.name||'',t:x.title||'',h:x.hours??'',bs:x.basic??'',gs:x.gross??'',b:BNAME[x.branch_id]||'',s:x.start_ym||'',e:x.end_ym||'',code:x.code||'',uid:x.user_id||''}))}
  S.rq=Array.isArray(r.rq)?r.rq:[];DIRTY=false;SNAPE=JSON.stringify(S.emp||[]);SNAPS=setSnap();
@@ -1372,7 +1405,7 @@ async function saveAll(){
   if(BKD.size||BKX.length){for(const id of BKX.splice(0))await DB.bkDel(id);for(const k of [...BKD]){const r=BKS().find(z=>String(z.id)===k);if(!r){BKD.delete(k);continue}const row=bkRow(r);if(String(r.id).startsWith('n')){const x=await DB.bkIns(row);r.id=x.id;r.ok=!!x.approved;r.t=x.t||'';r.cl=x.cl||''}else{const x=await DB.bkUpd(r.id,row);if(x){r.t=x.t||'';r.cl=x.cl||'';r.ok=!!x.approved}}BKD.delete(k)}SNAPB=JSON.stringify(BKS())}
   if(RO){saving=false;DIRTY=false;SAVEERR='';syncMsg='✔ تم الحفظ';msg='✔ تم حفظ المصروفات البنكية.';return render()}
   if(isAdm()&&SNAPE!==JSON.stringify(EMPS())||EDEL.length){if(S.empT){for(const id of EDEL.splice(0)){try{await DB.delEmp(id)}catch(e){ok=false;msg='مقدرتش أحذف موظف. اكتب «نهاية العمل» بدل الحذف.'}}if(EMPS().length)await DB.saveEmps(EMPS().map(empRow))}else await DB.setSetting('employees',S.emp);SNAPE=JSON.stringify(EMPS())}
-  if(isAdm()&&SNAPS!==null&&SNAPS!==setSnap()){const o=JSON.parse(SNAPS);if(o.co!==S.company)await DB.setSetting('company',S.company);if(JSON.stringify(o.units)!==JSON.stringify(S.units||[]))await DB.setSetting('units',S.units||[]);SNAPS=setSnap()}
+  if(isAdm()&&SNAPS!==null&&SNAPS!==setSnap()){const o=JSON.parse(SNAPS);if(o.co!==S.company)await DB.setSetting('company',S.company);if(JSON.stringify(o.units)!==JSON.stringify(S.units||[]))await DB.setSetting('units',S.units||[]);if(JSON.stringify(o.term||{})!==JSON.stringify(S.term||{})){const tv={};Object.entries(S.term||{}).forEach(([n,v])=>{if(BID[n])tv[BID[n]]=v});await DB.setSetting('pos_terminals',tv)}SNAPS=setSnap()}
   await syncNow();if(/⚠/.test(syncMsg))ok=false;
  }catch(e){ok=false;syncMsg='⚠ تعذّر الحفظ: '+(/invalid input syntax for type date/.test((e&&e.message)||'')?'فيه تاريخ ناقص أو غلط. ':'')+((e&&e.message)||e)}
  saving=false;if(ok){DIRTY=false;SAVEERR='';syncMsg='✔ تم الحفظ';msg='✔ تم حفظ التعديلات.'}else SAVEERR=(String(syncMsg||'').replace(/^⚠\s*/,'')||'الحفظ ماتمش.')+' جرّب تاني، ولو فضلت المشكلة اعمل تحديث للصفحة.';
