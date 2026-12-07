@@ -40,14 +40,17 @@ Deno.serve(async (req) => {
     }
     if (!allowed) return json({ error: 'غير مسموح لك بقراءة الفواتير' }, 403);
 
-    const { kind, mime, data } = await req.json();
+    const { kind, mime, data, files } = await req.json();
     if (!PROMPT[kind]) return json({ error: 'نوع غير معروف' }, 400);
-    if (typeof data !== 'string' || !data) return json({ error: 'الملف فاضي' }, 400);
-    if (data.length > MAX_B64) return json({ error: 'الملف كبير جداً (الحد حوالي 6 ميجابايت)' }, 413);
-    if (!/^(image\/(jpeg|png|webp|heic|heif)|application\/pdf)$/.test(String(mime))) return json({ error: 'نوع الملف مش مدعوم. ارفع صورة أو PDF.' }, 400);
+    // ملف واحد (mime + data) أو كذا ملف (files: [{mime, data}]) يتقروا مع بعض كمستند واحد
+    const list: { mime: string; data: string }[] = Array.isArray(files) ? files.slice(0, 10) : [{ mime, data }];
+    if (!list.length || list.some((x) => typeof x?.data !== 'string' || !x.data)) return json({ error: 'الملف فاضي' }, 400);
+    if (list.reduce((a, x) => a + x.data.length, 0) > MAX_B64) return json({ error: 'الملفات كبيرة جداً (الحد حوالي 6 ميجابايت للكل)' }, 413);
+    if (list.some((x) => !/^(image\/(jpeg|png|webp|heic|heif)|application\/pdf)$/.test(String(x.mime)))) return json({ error: 'نوع الملف مش مدعوم. ارفع صور أو PDF.' }, 400);
+    const multi = list.length > 1 ? `\nملحوظة: الملفات المرفقة (${list.length}) كلها صفحات مستند واحد بالترتيب، فاقرأها مع بعض.` : '';
 
     const body = {
-      contents: [{ role: 'user', parts: [{ inline_data: { mime_type: mime, data } }, { text: PROMPT[kind] }] }],
+      contents: [{ role: 'user', parts: [...list.map((x) => ({ inline_data: { mime_type: x.mime, data: x.data } })), { text: PROMPT[kind] + multi }] }],
       generationConfig: { temperature: 0, responseMimeType: 'application/json' } as Record<string, unknown>,
     };
     const t0 = Date.now();

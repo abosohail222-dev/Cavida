@@ -698,7 +698,9 @@ function pgAna(){
  const head=TH('البند')+sel.map(i=>TH(AR[i],'a')).join('')+(n>1?TH(`الفرق (${AR[sel[n-1]]} − ${AR[sel[0]]})`,'b')+TH('نسبة الفرق','b'):'');
  return ph('📈 تحليل قائمة الدخل',btn('xlAna','⬇ Excel')+' ')+`<div class="card"><p class="hint">اختر الشهور للمقارنة. تحت كل رقم نسبته إلى إيرادات نفس الشهر ثم نسبة التغير عن الشهر المحدد قبله. آخر عمودين: الفرق بين آخر شهر وأول شهر محددين.</p><div class="fm">${AR.map((nm,i)=>`<label class="ck"><input type="checkbox" data-ck="${i}"${ana.includes(i)?' checked':''}>${nm}</label>`).join('')}</div>${n?TB(head,rows):'<p class="hint">اختر شهراً واحداً على الأقل.</p>'}</div>`;
 }
-const budCell=(d,i)=>RO&&!d.bf?'—':(d._busy?'⏳ جارٍ قراءة الملف…':(d.bf?`<button class="back" data-act="viewD:${i}">📎 ${esc(d.bn||'عرض')}</button> `:'')+(RO?'':`<label class="ck">⬆ ${d.bf?'استبدال':'رفع PDF'}<input type="file" accept="application/pdf,image/*" data-bud="${i}" hidden></label>`)+(d.bl?`<div class="hint">قُرئ: ${esc(d.bl)}</div>`:'')+(d._err?`<div class="alert">${esc(d._err)}</div>`:''));
+const shrinkImg=async file=>{const bm=await createImageBitmap(file),k=Math.min(1,2000/Math.max(bm.width,bm.height)),cv=document.createElement('canvas');cv.width=Math.round(bm.width*k);cv.height=Math.round(bm.height*k);cv.getContext('2d').drawImage(bm,0,0,cv.width,cv.height);const b=await new Promise(r=>cv.toBlob(r,'image/jpeg',.85));return b?new File([b],(file.name||'img').replace(/\.[^.]+$/,'')+'.jpg',{type:'image/jpeg'}):file};
+const budFiles=d=>d.bfs&&d.bfs.length?d.bfs:(d.bf?[{f:d.bf,n:d.bn}]:[]);
+const budCell=(d,i)=>{const F=budFiles(d);return RO&&!F.length?'—':(d._busy?'⏳ جارٍ قراءة الملفات…':F.map((x,j)=>`<button class="back" data-act="viewD:${i}:${j}" title="${esc(x.n||'')}">📎 ${F.length>1?(j+1)+'. ':''}${esc((x.n||'عرض').slice(0,18))}</button> `).join('')+(RO?'':`<label class="ck">⬆ ${F.length?'استبدال':'رفع'} (صور أو PDF، ممكن أكتر من ملف)<input type="file" accept="application/pdf,image/*" multiple data-bud="${i}" hidden></label>`)+(d.bl?`<div class="hint">قُرئ: ${esc(d.bl)}</div>`:'')+(d._err?`<div class="alert">${esc(d._err)}</div>`:''))};
 function pgSalesL(){
  if(br===ALL)return ph('📋 تفاصيل المبيعات')+needBr();
  const M=mo(br,yr,mi),sm=k=>M.days.reduce((a,d)=>a+num(d[k]),0),f=x=>V(fmt(x),x<0?'neg':'');
@@ -1066,7 +1068,7 @@ async function act(s){
  else if(a==='okBr'){const n=$('#nb').value.trim();if(SBON&&DIRTY){msg='احفظ تعديلاتك الأول (زرار 💾 حفظ تحت) وبعدين ضيف الفرع.';return render()}showAdd=false;if(SBON){if(n&&!S.branches.includes(n)){try{await DB.addBranch(n);await doRefresh(true);br=n}catch(e){msg='تعذّرت إضافة الفرع: '+(e.message||e)}}render();return}if(n&&!S.branches.includes(n)){S.branches.push(n);S.bi[n]=[];br=n}}
  else if(a==='seed'){seed();br=S.branches[0];ana=null;draft=null;dq=[]}
  else if(a==='clear'){S={company:S.company,cur:S.cur,branches:['الفرع الأول'],bi:{'الفرع الأول':[]},mo:{}};br='الفرع الأول';ana=null;draft=null;dq=[]}
- else if(a==='viewD'){const d=M.days[+x];try{const f=await FS.get(d.bf);if(f){const l=document.createElement('a');l.href=URL.createObjectURL(f);l.target='_blank';l.rel='noopener';document.body.appendChild(l);l.click();l.remove()}}catch(e){msg='تعذّر فتح الملف.'}}
+ else if(a==='viewD'){const d=M.days[+x],F=budFiles(d),it=F[+(s.split(':')[2]||0)]||F[0];if(!it)return;try{const f=await FS.get(it.f);if(f){const l=document.createElement('a');l.href=URL.createObjectURL(f);l.target='_blank';l.rel='noopener';document.body.appendChild(l);l.click();l.remove()}}catch(e){msg='تعذّر فتح الملف.'}}
  else if(a==='view'||a==='viewP'){const v=a==='view'?M.inv[+x]:M.pur[+x];try{const f=await FS.get(v.f);if(f){const l=document.createElement('a');l.href=URL.createObjectURL(f);l.target='_blank';l.rel='noopener';document.body.appendChild(l);l.click();l.remove()}}catch(e){msg='تعذّر فتح الملف.';render()}return}
  else if(a==='addX')draft.lines.push({n:'',q:1,u:'',a:0});
  else if(a==='delX')draft.lines.splice(+x,1);
@@ -1194,16 +1196,16 @@ app.addEventListener('change',async e=>{
   render();return;
  }
  if(i.dataset.bud!==undefined){
-  const f=i.files[0];i.value='';if(!f||!M)return;const d=M.days[+i.dataset.bud];if(!d)return;
+  const fl=[...i.files];i.value='';if(!fl.length||!M)return;const d=M.days[+i.dataset.bud];if(!d)return;
   d._busy=true;d._err='';render();
+  try{const L=[];for(const f of fl){const fid=await saveSrc({f,id:null});if(fid)L.push({f:fid,n:f.name})}if(L.length){d.bfs=L;d.bf=L[0].f;d.bn=L[0].n}}catch(e){}
   try{
-   const b64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=()=>rej(r.error);r.readAsDataURL(f)});
-   if(b64.length>9e6)throw{message:'الملف كبير (الحد حوالي 6 ميجابايت).'};
-   const r=await DB.fn('read-invoice',{kind:'bud',mime:f.type||'application/pdf',data:b64}),j=parseJson(r.text||'')||{},ds=Array.isArray(j.days)?j.days:[];
+   const parts=[];for(const f0 of fl){let f=f0;if(/^image\//.test(f.type)&&f.size>1.2e6){try{f=await shrinkImg(f)}catch(e){}}const b64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=()=>rej(r.error);r.readAsDataURL(f)});parts.push({mime:f.type||'application/pdf',data:b64})}
+   if(parts.reduce((a,x)=>a+x.data.length,0)>9e6)throw{message:'الملفات كبيرة (الحد حوالي 6 ميجابايت للكل).'};
+   const r=await DB.fn('read-invoice',parts.length===1?{kind:'bud',mime:parts[0].mime,data:parts[0].data}:{kind:'bud',files:parts}),j=parseJson(r.text||'')||{},ds=Array.isArray(j.days)?j.days:[];
    const hit=ds.find(x=>x&&x.date===d.d)||(ds.length===1?ds[0]:null);
    if(!hit||hit.amount===null||!isFinite(+hit.amount))d._err='لم أجد مبلغ الموازنة لهذا اليوم في الملف. أدخله يدوياً.';
    else{d.bud=+(+hit.amount).toFixed(2);d.bl=(j.label||'موازنة')+' = '+fmt(d.bud);if(hit.date&&hit.date!==d.d)d._err='تنبيه: تاريخ الملف ('+hit.date+') يختلف عن تاريخ السطر. راجع الرقم.'}
-   const fid=await saveSrc({f,id:null});if(fid){d.bf=fid;d.bn=f.name}
   }catch(err){d._err=(err&&err.message?err.message:'تعذرت القراءة')+' أدخل الرقم يدوياً.'}
   delete d._busy;save();render();return;
  }
