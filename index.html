@@ -21,7 +21,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:'Cairo','Segoe UI',Tahoma,sans-serif;line-height:1.6}
 button,select,input{font:inherit;color:inherit}button{cursor:pointer}
 :focus-visible{outline:3px solid var(--accent2);outline-offset:2px}
-.wrap{max-width:1280px;margin:0 auto;padding:14px}
+.wrap{max-width:1280px;margin:0 auto;padding:14px}html.zfull .wrap{max-width:none;padding:10px 12px}
 .top{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border-radius:24px;padding:16px 24px;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;box-shadow:0 12px 30px rgba(60,30,140,.28)}
 .co{background:transparent;border:0;border-bottom:2px dashed rgba(255,255,255,.5);color:#fff;font-size:clamp(1.4rem,3vw,2.1rem);font-weight:800;width:min(420px,100%)}
 .tools{display:flex;gap:8px;flex-wrap:wrap}
@@ -654,7 +654,7 @@ function pgCash(){
 }
 const efTabs=()=>`<div class="eft">${[['all','الكل'],['food','🍽 مصروفات غذائية'],['petty','🧩 مصروفات أخرى']].map(([k,t])=>`<button class="${EF===k?'on':''}" data-ef="${k}">${t}</button>`).join('')}</div>`;
 let ZM=1;try{ZM=+(localStorage.getItem('cav_zoom')||1)||1}catch(e){}
-const applyZoom=()=>{document.body.style.zoom=ZM;try{localStorage.setItem('cav_zoom',ZM)}catch(e){}};
+const applyZoom=()=>{document.body.style.zoom=ZM;document.documentElement.classList.toggle('zfull',ZM<1);try{localStorage.setItem('cav_zoom',ZM)}catch(e){}};
 const AI=[['إجمالي الإيرادات',m=>m.rev,'#087f5b'],['إيرادات التوصيل',m=>m.del,'#e8590c'],['إيرادات الكاش',m=>m.cash,'#0b7285'],['إيرادات الشبكة',m=>m.net,'#1864ab'],['تكلفة المبيعات',m=>m.costT,'#c2410c'],['الرواتب',m=>m.sal,'#6741d9'],['المصروفات التشغيلية',m=>m.ops,'#1864ab'],['إجمالي المصروفات',m=>m.expAll,'#c92a2a'],['صافي الدخل',m=>m.ni0,'#087f5b']];
 let cmp=null;
 const CATS=[['bean','☕','البن','sb','#7a4f2e'],['kit','🥐','منتجات المطبخ','sk','#d9480f']];
