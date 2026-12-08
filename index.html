@@ -158,6 +158,7 @@ label.dlb{display:inline-flex;flex-direction:column;gap:2px;cursor:pointer;paddi
 .warnc{background:#fff4e6;border:2px solid #e8590c;color:#7a3300;border-radius:12px;padding:8px 12px;font-weight:700;margin:8px 0}
 .okc{background:#e6fcf5;border:2px solid #087f5b;color:#05543d;border-radius:12px;padding:8px 12px;font-weight:700;margin:8px 0}
 tr.over td{background:#ffe3e3!important}
+#scanov{position:fixed;inset:0;z-index:10000;background:#000c;display:flex;align-items:center;justify-content:center;direction:rtl}#scanov .scbox{background:#fff;border-radius:16px;padding:12px;max-width:96vw;max-height:96vh;display:flex;flex-direction:column;gap:8px;align-items:center}#scanov .sctop{text-align:center}#scanov .sctop small{display:block;color:#555}#scanov .scstage{position:relative;touch-action:none;direction:ltr}#scanov canvas,#scanov svg{position:absolute;left:0;top:0}#scanov svg{pointer-events:none}#scanov [data-h]{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:#2f9e44cc;border:3px solid #fff;box-shadow:0 0 0 2px #2f9e44;touch-action:none;cursor:grab}#scanov .scbtn{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}#scanov .scbtn button{border:0;border-radius:12px;padding:10px 16px;font-weight:700;font-size:15px;cursor:pointer}#scanov .ok{background:#2f9e44;color:#fff}#scanov .raw{background:#e9ecef}#scanov .no{background:#ffe3e3;color:#c92a2a}
 #toast{position:fixed;bottom:84px;left:50%;transform:translateX(-50%);z-index:9999;background:#2b8a3e;color:#fff;padding:12px 18px;border-radius:12px;font-weight:700;box-shadow:0 6px 24px #0004;max-width:90vw;display:none;text-align:center}#toast.warn{background:#c92a2a}
 tr.pend td{background:#ffa8a8!important;border-top:2px solid #e03131;border-bottom:2px solid #e03131}tr.pend input,tr.pend select{background:#fff5f5;border-color:#e03131}
 .wt textarea{width:100%;min-width:260px;min-height:38px;border:2px solid var(--line);border-radius:10px;padding:4px 8px;font:inherit;resize:vertical}
@@ -435,6 +436,88 @@ function pgSales(){
 }
 const KEYUI=()=>SBON?'':`<details class="fm" style="display:block"><summary style="cursor:pointer;font-weight:800">⚙ إعداد القراءة الآلية بمفتاح Claude API (لنسخة GitHub أو خارج Claude)</summary><p class="hint">داخل Claude لا تحتاج مفتاحاً. خارجه أدخل مفتاح API الخاص بك ليُستخدم للقراءة. يُحفظ المفتاح في هذا المتصفح فقط ويُرسل إلى Anthropic مباشرة، ويُحسب الاستخدام على حسابك. استخدمه على جهازك الشخصي فقط ولا تتركه على جهاز مشترك.</p><input type="password" data-b="key" placeholder="sk-ant-..." value="${esc(getKey())}" style="width:min(420px,100%);padding:7px 10px;border:2px solid var(--line);border-radius:10px"></details>`;
 const costForm=()=>`<div class="card wr"><h3>🧾 تسجيل فاتورة كتكلفة فقط (بدون بنود)</h3><p class="hint">للفواتير التي لا تريد تفصيل أصنافها: تُسجَّل بتاريخها ورقمها ومبلغها شامل الضريبة، وتُحتسب مباشرة ضمن تكلفة مبيعات القسم المختار في هذا الشهر، ولا تؤثر على كميات الجرد.</p><div class="fm"><label>القسم<select id="cf_t"><option value="bean">البن</option><option value="wh">أصناف المستودع</option><option value="kit">منتجات المطبخ</option></select></label><label>التاريخ<input id="cf_d" type="date" value="${today()}01"></label><label>رقم الفاتورة<input id="cf_n" type="text"></label><label>المورد<input id="cf_s" type="text"></label><label>المبلغ شامل الضريبة<input id="cf_a" type="number" step="any"></label><label>الضريبة<input id="cf_x" type="number" step="any"></label><label>المرفق (اختياري)<input id="cf_f" type="file" accept="application/pdf,image/*"></label>${btn('addCost','＋ تسجيل كتكلفة')}</div></div>`;
+/* ===== سكانر الفواتير: يلاقي الورقة لوحده، يقصها ويعدلها، يحسن الألوان، ويحفظها PDF ===== */
+const scanLoad=file=>new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error('تعذّر فتح الصورة'));im.src=u});
+function scanDetect(img){
+ const W0=img.naturalWidth,H0=img.naturalHeight,k=Math.min(1,360/Math.max(W0,H0)),w=Math.max(8,Math.round(W0*k)),h=Math.max(8,Math.round(H0*k));
+ const cv=document.createElement('canvas');cv.width=w;cv.height=h;const cx=cv.getContext('2d',{willReadFrequently:true});cx.drawImage(img,0,0,w,h);
+ const D=cx.getImageData(0,0,w,h).data,g=new Uint8Array(w*h),hist=new Array(256).fill(0);
+ for(let i=0;i<w*h;i++){const v=(D[i*4]*.299+D[i*4+1]*.587+D[i*4+2]*.114)|0;g[i]=v;hist[v]++}
+ // Otsu
+ let sum=0;for(let i=0;i<256;i++)sum+=i*hist[i];let sB=0,wB=0,best=0,th=128;const N=w*h;
+ for(let t=0;t<256;t++){wB+=hist[t];if(!wB)continue;const wF=N-wB;if(!wF)break;sB+=t*hist[t];const mB=sB/wB,mF=(sum-sB)/wF,v=wB*wF*(mB-mF)*(mB-mF);if(v>best){best=v;th=t}}
+ const seen=new Uint8Array(N);let bestC=null,bestN=0;const st=new Int32Array(N);
+ for(let s0=0;s0<N;s0++){if(seen[s0]||g[s0]<=th)continue;let sp=0,n=0;st[sp++]=s0;seen[s0]=1;const pts=[];
+  while(sp){const p=st[--sp];n++;pts.push(p);const x=p%w,y=(p/w)|0;
+   if(x>0&&!seen[p-1]&&g[p-1]>th){seen[p-1]=1;st[sp++]=p-1}if(x<w-1&&!seen[p+1]&&g[p+1]>th){seen[p+1]=1;st[sp++]=p+1}
+   if(y>0&&!seen[p-w]&&g[p-w]>th){seen[p-w]=1;st[sp++]=p-w}if(y<h-1&&!seen[p+w]&&g[p+w]>th){seen[p+w]=1;st[sp++]=p+w}}
+  if(n>bestN){bestN=n;bestC=pts}}
+ const def=[[.04,.04],[.96,.04],[.96,.96],[.04,.96]].map(([a,b])=>[a*W0,b*H0]);
+ if(!bestC||bestN<N*.12||bestN>N*.985)return{q:def,auto:false};
+ let tl,tr,br2,bl,a1=1e9,a2=-1e9,a3=-1e9,a4=1e9;
+ for(const p of bestC){const x=p%w,y=(p/w)|0,s=x+y,d=x-y;if(s<a1){a1=s;tl=[x,y]}if(s>a3){a3=s;br2=[x,y]}if(d>a2){a2=d;tr=[x,y]}if(d<a4){a4=d;bl=[x,y]}}
+ const q=[tl,tr,br2,bl].map(([x,y])=>[(x+.5)/k,(y+.5)/k]);
+ const area=Math.abs(q.reduce((s,[x,y],i)=>{const[x2,y2]=q[(i+1)%4];return s+x*y2-x2*y},0))/2;
+ if(area<W0*H0*.12)return{q:def,auto:false};
+ return{q,auto:true};
+}
+function scanHomo(src,dst){// يحسب تحويل من نقاط dst (المستطيل) إلى src (الورقة)
+ const A=[],B=[];for(let i=0;i<4;i++){const[x,y]=dst[i],[u,v]=src[i];A.push([x,y,1,0,0,0,-u*x,-u*y]);B.push(u);A.push([0,0,0,x,y,1,-v*x,-v*y]);B.push(v)}
+ for(let c=0;c<8;c++){let m=c;for(let r=c+1;r<8;r++)if(Math.abs(A[r][c])>Math.abs(A[m][c]))m=r;[A[c],A[m]]=[A[m],A[c]];[B[c],B[m]]=[B[m],B[c]];const p=A[c][c]||1e-12;for(let r=0;r<8;r++){if(r===c)continue;const f=A[r][c]/p;if(!f)continue;for(let k=c;k<8;k++)A[r][k]-=f*A[c][k];B[r]-=f*B[c]}}
+ return B.map((b,i)=>b/A[i][i]);
+}
+async function scanProcess(img,q){
+ const dd=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);let W=Math.max(dd(q[0],q[1]),dd(q[3],q[2])),H=Math.max(dd(q[0],q[3]),dd(q[1],q[2]));
+ const sc=Math.min(1,1800/Math.max(W,H));W=Math.max(50,Math.round(W*sc));H=Math.max(50,Math.round(H*sc));
+ const W0=img.naturalWidth,H0=img.naturalHeight,ks=Math.min(1,3000/Math.max(W0,H0)),sw=Math.round(W0*ks),sh=Math.round(H0*ks);
+ const cv=document.createElement('canvas');cv.width=sw;cv.height=sh;const cx=cv.getContext('2d',{willReadFrequently:true});cx.drawImage(img,0,0,sw,sh);
+ const D=cx.getImageData(0,0,sw,sh).data,G=new Uint8Array(sw*sh);for(let i=0;i<sw*sh;i++)G[i]=(D[i*4]*.299+D[i*4+1]*.587+D[i*4+2]*.114)|0;
+ const Hm=scanHomo(q.map(([x,y])=>[x*ks,y*ks]),[[0,0],[W,0],[W,H],[0,H]]);
+ const O=new Uint8ClampedArray(W*H);
+ for(let y=0;y<H;y++){for(let x=0;x<W;x++){const z=Hm[6]*x+Hm[7]*y+1,u=(Hm[0]*x+Hm[1]*y+Hm[2])/z,v=(Hm[3]*x+Hm[4]*y+Hm[5])/z;
+  const x0=Math.floor(u),y0=Math.floor(v);if(x0<0||y0<0||x0>=sw-1||y0>=sh-1){O[y*W+x]=255;continue}const fx=u-x0,fy=v-y0,p=y0*sw+x0;
+  O[y*W+x]=G[p]*(1-fx)*(1-fy)+G[p+1]*fx*(1-fy)+G[p+sw]*(1-fx)*fy+G[p+sw+1]*fx*fy}
+  if(y%200===0)await new Promise(r=>setTimeout(r,0))}
+ // تحسين: قسمة على الخلفية (يشيل الظل) + تباين زي السكانر
+ const I=new Float64Array((W+1)*(H+1));for(let y=0;y<H;y++){let rs=0;for(let x=0;x<W;x++){rs+=O[y*W+x];I[(y+1)*(W+1)+x+1]=I[y*(W+1)+x+1]+rs}}
+ const r=Math.max(8,Math.round(Math.max(W,H)/28)),out=document.createElement('canvas');out.width=W;out.height=H;const ox=out.getContext('2d'),od=ox.createImageData(W,H);
+ for(let y=0;y<H;y++){const y1=Math.max(0,y-r),y2=Math.min(H,y+r+1);for(let x=0;x<W;x++){const x1=Math.max(0,x-r),x2=Math.min(W,x+r+1),n=(y2-y1)*(x2-x1),m=(I[y2*(W+1)+x2]-I[y1*(W+1)+x2]-I[y2*(W+1)+x1]+I[y1*(W+1)+x1])/n;
+  let v=O[y*W+x]/Math.max(1,m)*255;v=(v-95)*255/(245-95);v=v<0?0:v>255?255:v;const j=(y*W+x)*4;od.data[j]=od.data[j+1]=od.data[j+2]=v;od.data[j+3]=255}}
+ ox.putImageData(od,0,0);
+ const blob=await new Promise(res=>out.toBlob(res,'image/jpeg',.82));return{blob,W,H};
+}
+function scanPdf(jpg,W,H){
+ const pw=595.28,ph=+(pw*H/W).toFixed(2),enc=s=>new TextEncoder().encode(s),parts=[],off=[];let len=0;const add=b=>{parts.push(b);len+=b.length};
+ add(enc('%PDF-1.4\n'));
+ const obj=(n,s)=>{off[n]=len;add(enc(`${n} 0 obj\n${s}\nendobj\n`))};
+ obj(1,'<</Type/Catalog/Pages 2 0 R>>');obj(2,'<</Type/Pages/Kids[3 0 R]/Count 1>>');
+ obj(3,`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${pw} ${ph}]/Resources<</XObject<</Im0 4 0 R>>>>/Contents 5 0 R>>`);
+ off[4]=len;add(enc(`4 0 obj\n<</Type/XObject/Subtype/Image/Width ${W}/Height ${H}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${jpg.length}>>\nstream\n`));add(jpg);add(enc('\nendstream\nendobj\n'));
+ const cs=`q ${pw} 0 0 ${ph} 0 0 cm /Im0 Do Q`;obj(5,`<</Length ${cs.length}>>\nstream\n${cs}\nendstream`);
+ const xr=len;let x='xref\n0 6\n0000000000 65535 f \n';for(let i=1;i<=5;i++)x+=String(off[i]).padStart(10,'0')+' 00000 n \n';
+ add(enc(x+`trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n${xr}\n%%EOF`));
+ const out=new Uint8Array(len);let p=0;for(const b of parts){out.set(b,p);p+=b.length}return out;
+}
+function scanFlow(file){return new Promise(async resolve=>{
+ let img;try{img=await scanLoad(file)}catch(e){return resolve(file)}
+ const det=scanDetect(img),q=det.q.map(p=>p.slice()),W0=img.naturalWidth,H0=img.naturalHeight;
+ const ov=document.createElement('div');ov.id='scanov';
+ ov.innerHTML=`<div class="scbox"><div class="sctop"><b>📄 قص الفاتورة</b><small>${det.auto?'لقيت الورقة لوحدها ✔ — لو محتاج تظبط حرّك النقط على أركان الفاتورة':'حرّك النقط الأربعة على أركان الفاتورة'}</small></div><div class="scstage"><canvas></canvas><svg></svg>${[0,1,2,3].map(i=>`<i data-h="${i}"></i>`).join('')}</div><div class="scbtn"><button class="ok">✅ تمام، احفظها PDF</button><button class="raw">الصورة زي ما هي</button><button class="no">✖ إلغاء</button></div></div>`;
+ document.documentElement.appendChild(ov);
+ const stg=ov.querySelector('.scstage'),cv=ov.querySelector('canvas'),svg=ov.querySelector('svg'),hs=[...ov.querySelectorAll('[data-h]')];
+ const maxW=Math.min(window.innerWidth-24,900),maxH=window.innerHeight-170,k=Math.min(maxW/W0,maxH/H0,1),dw=Math.round(W0*k),dh=Math.round(H0*k);
+ cv.width=dw;cv.height=dh;cv.getContext('2d').drawImage(img,0,0,dw,dh);stg.style.width=dw+'px';stg.style.height=dh+'px';svg.setAttribute('width',dw);svg.setAttribute('height',dh);
+ const draw=()=>{hs.forEach((h,i)=>{h.style.left=(q[i][0]*k)+'px';h.style.top=(q[i][1]*k)+'px'});svg.innerHTML=`<polygon points="${q.map(([x,y])=>(x*k)+','+(y*k)).join(' ')}" fill="rgba(47,158,68,.18)" stroke="#2f9e44" stroke-width="3"/>`};draw();
+ let drag=-1;hs.forEach((h,i)=>h.addEventListener('pointerdown',e=>{drag=i;h.setPointerCapture(e.pointerId);e.preventDefault()}));
+ stg.addEventListener('pointermove',e=>{if(drag<0)return;const r=stg.getBoundingClientRect();q[drag]=[Math.min(W0,Math.max(0,(e.clientX-r.left)/k)),Math.min(H0,Math.max(0,(e.clientY-r.top)/k))];draw()});
+ const end=()=>{drag=-1};stg.addEventListener('pointerup',end);stg.addEventListener('pointercancel',end);
+ const close=v=>{ov.remove();URL.revokeObjectURL(img.src);resolve(v)};
+ ov.querySelector('.no').onclick=()=>close(null);ov.querySelector('.raw').onclick=()=>close(file);
+ ov.querySelector('.ok').onclick=async()=>{const b=ov.querySelector('.ok');b.disabled=true;b.textContent='⏳ جارٍ التجهيز…';
+  try{const{blob,W,H}=await scanProcess(img,q),pdf=scanPdf(new Uint8Array(await blob.arrayBuffer()),W,H);const nm=(file.name||'فاتورة').replace(/\.[^.]+$/,'')+'.pdf';close(new File([pdf],nm,{type:'application/pdf'}))}
+  catch(e){close(file)}};
+})}
+
 const upCard=()=>RO?'':`<div class="card wr" style="border-top:6px solid #c2255c"><h3>📲 رفع فاتورة</h3><div class="fm"><label>تصنيف الفاتورة<select id="upc"><option value="auto">تلقائي (يقرؤها Gemini من بنودها)</option><option value="food">غذائية</option><option value="petty">أخرى</option></select></label><label class="pick">📷 تصوير فاتورة<input type="file" accept="image/*" capture="environment" data-up hidden></label><label class="pick">⬆ اختيار ملف (صورة أو PDF)<input type="file" accept="application/pdf,image/*" data-up hidden></label></div><p class="hint">تُقرأ الفاتورة فور رفعها ويظهر سطرها مباشرة في هذه الصفحة وفي الرئيسية وقائمة الدخل. إن كان الملف يحوي عدة فواتير يُنشأ سطر لكل فاتورة. راجع الأرقام والتصنيف، ويمكنك تعديلهما من السطر.</p></div>`;
 const chk=v=>{if(!v.hi)return'';if(v.inc)return'⚠ قد تكون ممتدة على صفحات أخرى، راجع الإجمالي';const t=num(v.tot),x=num(v.tax);if(v.ai&&!t)return'⚠ لم يُقرأ الإجمالي';if(t>0&&x>0&&Math.abs(x-t*15/115)>Math.max(1,t*.01))return'⚠ راجع الضريبة (ليست 15%)';return v.ai?'✅ قُرئت من الملف':''};
 const bkAll=()=>[...new Set(BKS().map(r=>String(r.cl||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar'));
@@ -1271,7 +1354,7 @@ app.addEventListener('input',e=>{
  if(i.tagName==='SELECT')render();else soft();
 });
 app.addEventListener('change',async e=>{
- if(e.target.dataset&&e.target.dataset.bkatt!==undefined){const i=e.target,f=i.files[0],r=BKS().find(z=>String(z.id)===i.dataset.bkatt);i.value='';if(!f||!r||!(bkCan(r)||bkLate(r)))return;
+ if(e.target.dataset&&e.target.dataset.bkatt!==undefined){const i=e.target;let f=i.files[0];const r=BKS().find(z=>String(z.id)===i.dataset.bkatt);i.value='';if(!f||!r||!(bkCan(r)||bkLate(r)))return;if(/^image\//.test(f.type)){f=await scanFlow(f);if(!f)return}
   r._busy=true;r._err='';render();
   try{const ex=(f.name.split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,''),key='bank/'+(BID[r.b]||'x')+'/'+uid()+'.'+ex;if(SBON)await DB.upload(key,f);else await idb.put(key,f);r.f=key;r.fn=f.name}catch(err){r._err='تعذّر رفع المرفق: '+((err&&err.message)||err)}
   if(r.f&&r.hi!==false&&!r.ok){try{const res=await aiRead(f,'exp'),h=res&&res.list&&res.list[0]?head(res.list[0]):null;if(h){if(h.d)r.d=h.d;if(h.no)r.no=h.no;if(h.sup&&!r.ds)r.ds=h.sup;if(h.total)r.tot=h.total;r.hi=true;r.tax=vatOf(r.tot)}}catch(err){r._err=(r._err?r._err+' ':'')+'ماقدرتش أقرا الفاتورة، اكتب البيانات بإيدك.'}}
@@ -1311,7 +1394,7 @@ app.addEventListener('change',async e=>{
   return budRead(d,fl);
  }
  if(i.dataset.att!==undefined||i.dataset.up!==undefined){
-  const f=i.files[0];i.value='';if(!f||!M)return;let v,auto=false;if(i.dataset.up!==undefined){const c=($('#upc')||{}).value||'auto';auto=c==='auto';v={d:defD(),no:'',sup:'',t:auto?'food':c,hi:true,tot:0,tax:0};M.inv.push(v)}else v=M.inv[+i.dataset.att];if(!v)return;
+  let f=i.files[0];i.value='';if(!f||!M)return;if(/^image\//.test(f.type)){f=await scanFlow(f);if(!f)return}let v,auto=false;if(i.dataset.up!==undefined){const c=($('#upc')||{}).value||'auto';auto=c==='auto';v={d:defD(),no:'',sup:'',t:auto?'food':c,hi:true,tot:0,tax:0};M.inv.push(v)}else v=M.inv[+i.dataset.att];if(!v)return;
   v._busy=true;v._err='';msg='';diagTxt='';render();startProg();
   const src={f,id:null};let res=null;
   try{res=await aiRead(f,'exp');stopProg()}catch(err){stopProg();v._err=errMsg(err)+' أدخل البيانات يدوياً.'}
