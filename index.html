@@ -442,27 +442,26 @@ const costForm=()=>`<div class="card wr"><h3>🧾 تسجيل فاتورة كتك
 /* ===== سكانر الفواتير: يلاقي الورقة لوحده، يقصها ويعدلها، يحسن الألوان، ويحفظها PDF ===== */
 const scanLoad=file=>new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error('تعذّر فتح الصورة'));im.src=u});
 function scanDetect(img){
- const W0=img.naturalWidth,H0=img.naturalHeight,k=Math.min(1,360/Math.max(W0,H0)),w=Math.max(8,Math.round(W0*k)),h=Math.max(8,Math.round(H0*k));
+ const W0=img.naturalWidth,H0=img.naturalHeight,k=Math.min(1,400/Math.max(W0,H0)),w=Math.max(8,Math.round(W0*k)),h=Math.max(8,Math.round(H0*k)),N=w*h;
  const cv=document.createElement('canvas');cv.width=w;cv.height=h;const cx=cv.getContext('2d',{willReadFrequently:true});cx.drawImage(img,0,0,w,h);
- const D=cx.getImageData(0,0,w,h).data,g=new Uint8Array(w*h),hist=new Array(256).fill(0);
- for(let i=0;i<w*h;i++){const v=(D[i*4]*.299+D[i*4+1]*.587+D[i*4+2]*.114)|0;g[i]=v;hist[v]++}
- // Otsu
- let sum=0;for(let i=0;i<256;i++)sum+=i*hist[i];let sB=0,wB=0,best=0,th=128;const N=w*h;
- for(let t=0;t<256;t++){wB+=hist[t];if(!wB)continue;const wF=N-wB;if(!wF)break;sB+=t*hist[t];const mB=sB/wB,mF=(sum-sB)/wF,v=wB*wF*(mB-mF)*(mB-mF);if(v>best){best=v;th=t}}
- const seen=new Uint8Array(N);let bestC=null,bestN=0;const st=new Int32Array(N);
- for(let s0=0;s0<N;s0++){if(seen[s0]||g[s0]<=th)continue;let sp=0,n=0;st[sp++]=s0;seen[s0]=1;const pts=[];
-  while(sp){const p=st[--sp];n++;pts.push(p);const x=p%w,y=(p/w)|0;
-   if(x>0&&!seen[p-1]&&g[p-1]>th){seen[p-1]=1;st[sp++]=p-1}if(x<w-1&&!seen[p+1]&&g[p+1]>th){seen[p+1]=1;st[sp++]=p+1}
-   if(y>0&&!seen[p-w]&&g[p-w]>th){seen[p-w]=1;st[sp++]=p-w}if(y<h-1&&!seen[p+w]&&g[p+w]>th){seen[p+w]=1;st[sp++]=p+w}}
-  if(n>bestN){bestN=n;bestC=pts}}
- const def=[[.04,.04],[.96,.04],[.96,.96],[.04,.96]].map(([a,b])=>[a*W0,b*H0]);
- if(!bestC||bestN<N*.12||bestN>N*.985)return{q:def,auto:false};
- let tl,tr,br2,bl,a1=1e9,a2=-1e9,a3=-1e9,a4=1e9;
- for(const p of bestC){const x=p%w,y=(p/w)|0,s=x+y,d=x-y;if(s<a1){a1=s;tl=[x,y]}if(s>a3){a3=s;br2=[x,y]}if(d>a2){a2=d;tr=[x,y]}if(d<a4){a4=d;bl=[x,y]}}
- const q=[tl,tr,br2,bl].map(([x,y])=>[(x+.5)/k,(y+.5)/k]);
- const area=Math.abs(q.reduce((s,[x,y],i)=>{const[x2,y2]=q[(i+1)%4];return s+x*y2-x2*y},0))/2;
- if(area<W0*H0*.12)return{q:def,auto:false};
- return{q,auto:true};
+ const D=cx.getImageData(0,0,w,h).data,g0=new Float32Array(N);for(let i=0;i<N;i++)g0[i]=D[i*4]*.299+D[i*4+1]*.587+D[i*4+2]*.114;
+ const g=new Uint8Array(N),hist=new Array(256).fill(0);for(let y=0;y<h;y++)for(let x=0;x<w;x++){let s=0,n=0;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const yy=y+dy,xx=x+dx;if(yy<0||xx<0||yy>=h||xx>=w)continue;s+=g0[yy*w+xx];n++}const v=(s/n)|0;g[y*w+x]=v;hist[v]++}
+ let sum=0;for(let i=0;i<256;i++)sum+=i*hist[i];let sB=0,wB=0,best=0,otsu=128;
+ for(let t=0;t<256;t++){wB+=hist[t];if(!wB)continue;const wF=N-wB;if(!wF)break;sB+=t*hist[t];const mB=sB/wB,mF=(sum-sB)/wF,v=wB*wF*(mB-mF)*(mB-mF);if(v>best){best=v;otsu=t}}
+ const seen=new Uint8Array(N),st=new Int32Array(N),def=[[0,0],[W0,0],[W0,H0],[0,H0]];let bestQ=null,bestS=0;
+ for(const th of [otsu,otsu+12,otsu+25,otsu-12]){if(th<20||th>245)continue;seen.fill(0);let bc=null,bn=0;
+  for(let s0=0;s0<N;s0++){if(seen[s0]||g[s0]<=th)continue;let sp=0,n=0;st[sp++]=s0;seen[s0]=1;const pts=[];
+   while(sp){const p=st[--sp];n++;pts.push(p);const x=p%w,y=(p/w)|0;
+    if(x>0&&!seen[p-1]&&g[p-1]>th){seen[p-1]=1;st[sp++]=p-1}if(x<w-1&&!seen[p+1]&&g[p+1]>th){seen[p+1]=1;st[sp++]=p+1}
+    if(y>0&&!seen[p-w]&&g[p-w]>th){seen[p-w]=1;st[sp++]=p-w}if(y<h-1&&!seen[p+w]&&g[p+w]>th){seen[p+w]=1;st[sp++]=p+w}}
+   if(n>bn){bn=n;bc=pts}}
+  if(!bc||bn<N*.08||bn>N*.97)continue;
+  let tl,tr,br2,bl,a1=1e9,a2=-1e9,a3=-1e9,a4=1e9;
+  for(const p of bc){const x=p%w,y=(p/w)|0,s=x+y,d=x-y;if(s<a1){a1=s;tl=[x,y]}if(s>a3){a3=s;br2=[x,y]}if(d>a2){a2=d;tr=[x,y]}if(d<a4){a4=d;bl=[x,y]}}
+  const q=[tl,tr,br2,bl],area=Math.abs(q.reduce((s,[x,y],i)=>{const[x2,y2]=q[(i+1)%4];return s+x*y2-x2*y},0))/2;
+  if(area<N*.08)continue;const fill=bn/area,sc=fill>1.15?0:Math.min(fill,1)*Math.sqrt(area/N);
+  if(fill>.78&&sc>bestS){bestS=sc;bestQ=q.map(([x,y])=>[(x+.5)/k,(y+.5)/k])}}
+ return bestQ?{q:bestQ,auto:true}:{q:def,auto:false};
 }
 function scanHomo(src,dst){// يحسب تحويل من نقاط dst (المستطيل) إلى src (الورقة)
  const A=[],B=[];for(let i=0;i<4;i++){const[x,y]=dst[i],[u,v]=src[i];A.push([x,y,1,0,0,0,-u*x,-u*y]);B.push(u);A.push([0,0,0,x,y,1,-v*x,-v*y]);B.push(v)}
@@ -505,7 +504,7 @@ function scanPdf(jpg,W,H){
 function scanFlow(file){return new Promise(async resolve=>{
  let img;try{img=await scanLoad(file)}catch(e){return resolve(file)}
  const det=scanDetect(img),q=det.q.map(p=>p.slice()),W0=img.naturalWidth,H0=img.naturalHeight;
- if(det.auto){try{toast('📄 جارٍ قص الفاتورة وتحويلها PDF…');const{blob,rb,W,H}=await scanProcess(img,q),pdf=scanPdf(new Uint8Array(await blob.arrayBuffer()),W,H);const nm=(file.name||'فاتورة').replace(/\.[^.]+$/,'')+'.pdf',pf=new File([pdf],nm,{type:'application/pdf'});if(rb)pf._read=new File([rb],nm.replace(/\.pdf$/,'.jpg'),{type:'image/jpeg'});URL.revokeObjectURL(img.src);return resolve(pf)}catch(e){}}
+ {try{toast(det.auto?'📄 جارٍ قص الفاتورة وتحويلها PDF…':'📄 جارٍ تحويل الفاتورة PDF…');const{blob,rb,W,H}=await scanProcess(img,q),pdf=scanPdf(new Uint8Array(await blob.arrayBuffer()),W,H);const nm=(file.name||'فاتورة').replace(/\.[^.]+$/,'')+'.pdf',pf=new File([pdf],nm,{type:'application/pdf'});if(rb)pf._read=new File([rb],nm.replace(/\.pdf$/,'.jpg'),{type:'image/jpeg'});URL.revokeObjectURL(img.src);return resolve(pf)}catch(e){}}
  const ov=document.createElement('div');ov.id='scanov';
  ov.innerHTML=`<div class="scbox"><div class="sctop"><b>📄 قص الفاتورة</b><small>${det.auto?'لقيت الورقة لوحدها ✔ — لو محتاج تظبط حرّك النقط على أركان الفاتورة':'حرّك النقط الأربعة على أركان الفاتورة'}</small></div><div class="scstage"><canvas></canvas><svg></svg>${[0,1,2,3].map(i=>`<i data-h="${i}"></i>`).join('')}</div><div class="scbtn"><button class="ok">✅ تمام، احفظها PDF</button><button class="raw">الصورة زي ما هي</button><button class="no">✖ إلغاء</button></div></div>`;
  document.documentElement.appendChild(ov);
@@ -1401,7 +1400,7 @@ app.addEventListener('input',e=>{
 });
 app.addEventListener('change',async e=>{
  if(pg==='emp'&&e.target.dataset&&e.target.dataset.emp!==undefined&&/:(sd|lt|gs|h)$/.test(e.target.dataset.emp))return render();
- if(e.target.dataset&&e.target.dataset.bkatt!==undefined){const i=e.target;let f=i.files[0];const r=BKS().find(z=>String(z.id)===i.dataset.bkatt);i.value='';if(!f||!r||!(bkCan(r)||bkLate(r)))return;if(/^image\//.test(f.type)){f=await scanFlow(f);if(!f)return}
+ if(e.target.dataset&&e.target.dataset.bkatt!==undefined){const i=e.target;let f=i.files[0];const r=BKS().find(z=>String(z.id)===i.dataset.bkatt);i.value='';if(!f||!r||!(bkCan(r)||bkLate(r)))return;if(/^image\//.test(f.type)||(!f.type&&/\.(jpe?g|png|heic|heif|webp)$/i.test(f.name||''))){f=await scanFlow(f);if(!f)return}
   r._busy=true;r._err='';render();
   try{const ex=(f.name.split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,''),key='bank/'+(BID[r.b]||'x')+'/'+uid()+'.'+ex;if(SBON)await DB.upload(key,f);else await idb.put(key,f);r.f=key;r.fn=f.name}catch(err){r._err='تعذّر رفع المرفق: '+((err&&err.message)||err)}
   if(r.f&&r.hi!==false&&!r.ok){try{const res=await aiRead(f._read||f,'exp'),h=res&&res.list&&res.list[0]?head(res.list[0]):null;if(h){if(h.d)r.d=h.d;if(h.no)r.no=h.no;if(h.sup&&!r.ds)r.ds=h.sup;if(h.total)r.tot=h.total;r.hi=true;r.tax=vatOf(r.tot)}}catch(err){r._err=(r._err?r._err+' ':'')+'ماقدرتش أقرا الفاتورة، اكتب البيانات بإيدك.'}}
@@ -1442,7 +1441,7 @@ app.addEventListener('change',async e=>{
   return budRead(d,fl);
  }
  if(i.dataset.att!==undefined||i.dataset.up!==undefined){
-  let f=i.files[0];i.value='';if(!f||!M)return;if(/^image\//.test(f.type)){f=await scanFlow(f);if(!f)return}let v,auto=false;if(i.dataset.up!==undefined){const c=($('#upc')||{}).value||'auto';auto=c==='auto';v={d:defD(),no:'',sup:'',t:auto?'food':c,hi:true,tot:0,tax:0};M.inv.push(v)}else v=M.inv[+i.dataset.att];if(!v)return;
+  let f=i.files[0];i.value='';if(!f||!M)return;if(/^image\//.test(f.type)||(!f.type&&/\.(jpe?g|png|heic|heif|webp)$/i.test(f.name||''))){f=await scanFlow(f);if(!f)return}let v,auto=false;if(i.dataset.up!==undefined){const c=($('#upc')||{}).value||'auto';auto=c==='auto';v={d:defD(),no:'',sup:'',t:auto?'food':c,hi:true,tot:0,tax:0};M.inv.push(v)}else v=M.inv[+i.dataset.att];if(!v)return;
   v._busy=true;v._err='';msg='';diagTxt='';render();startProg();
   const src={f,id:null};let res=null;
   try{res=await aiRead(f._read||f,'exp');stopProg()}catch(err){stopProg();v._err=errMsg(err)+' أدخل البيانات يدوياً.'}
