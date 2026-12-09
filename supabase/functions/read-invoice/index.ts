@@ -16,7 +16,10 @@ const PROMPT: Record<string, string> = {
   pur: `أنت تقرأ فواتير مشتريات لكافيه (عربية أو إنجليزية، ضريبة القيمة المضافة غالباً 15%). استخرج كل بنود كل فاتورة كما هي دون دمج أو إضافة، وتجاهل صفوف المجاميع والخصم العام.\n${MULTI}\nالشكل المطلوب (القيم للتوضيح فقط):\n{"invoices":[{"date":"2026-10-12","invoice_no":"INV-1001","supplier":"اسم المورد","total_incl_tax":3220.00,"total_tax":420.00,"total_excl_tax":2800.00,"complete":true,"lines":[{"name":"بن برازيلي","qty":10,"unit":"كجم","net":1800.00,"tax":null,"total":null}]}]}\nحيث net مبلغ البند قبل الضريبة، وtax ضريبة البند إن ظهرت، وtotal إجمالي البند شاملاً الضريبة إن ظهر، وإلا null.\n${RULES}`,
   bud: `أنت تقرأ تقرير تسوية/موازنة (Reconciliation) مطبوع من جهاز نقاط البيع (الشبكة/مدى) لفرع كافيه. التقرير مقسم أقسام حسب نوع البطاقة: مدى MADA، فيزا VISA، ماستركارد MASTERCARD، أمريكان إكسبريس AMERICAN EXPRESS، ديسكفر DISCOVER، مايسترو MAESTRO، الشبكة الخليجية GCCNET، يونيون باي UNIONPAY، JCB وغيرها. القسم المكتوب فيه <NO TRANSACTIONS> أو «لا يوجد عمليات» قيمته صفر.\nمهم جداً: أرقام كل نوع بطاقة متكررة في التقرير أكتر من مرة (قسم «خادم مدى / mada HOST» فيه TOTALS، وقسم «جهاز نقاط البيع / POS TERMINAL» فيه TOTALS بنفس الرقم، وقسم «تفاصيل جهاز نقاط البيع / POS TERMINAL DETAILS» فيه P/OR بنفس الرقم). خد رقم «المجاميع / TOTALS» مرة واحدة بس لكل نوع بطاقة (من قسم mada HOST، ولو مش موجود خده من POS TERMINAL)، وماتجمعش المكرر.\nلو فيه أكتر من صورة أو ملف: لو دي أجزاء أو صفحات من نفس الإيصال (نفس رقم الجهاز ونفس وقت الطباعة) اعتبرهم إيصال واحد وماتكررش نوع بطاقة ظهر في جزءين. لو إيصالات لأجهزة مختلفة (رقم جهاز Terminal ID مختلف) رجّع كل إيصال لوحده.\nالتاريخ: تاريخ طباعة الإيصال المكتوب في آخره أو أوله.\nالشكل المطلوب (القيم للتوضيح فقط):\n{"receipts":[{"terminal":"رقم الجهاز لو ظاهر","date":"2026-01-15","time":"23:50","schemes":{"mada":5000.00,"visa":750.00,"mastercard":120.50,"amex":0,"other":0}}],"label":"مدى + فيزا + ماستر"}\nحيث كل رقم في schemes هو TOTALS لنوع البطاقة ده (مرة واحدة). أي نوع بطاقة غير المذكورين ضيفه على other.\n${RULES}`,
 };
-const MODELS = [...new Set([Deno.env.get('GEMINI_MODEL'), 'gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-2.5-flash'].filter(Boolean) as string[])];
+// زي تويستينو: الفواتير بموديل lite الأول (أسرع بكتير)، والموازنة بالموديل العادي علشان الدقة
+const MODELS_EXP = [...new Set([Deno.env.get('GEMINI_MODEL'), 'gemini-flash-lite-latest', 'gemini-flash-latest', 'gemini-2.5-flash'].filter(Boolean) as string[])];
+const MODELS_BUD = [...new Set(['gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-2.5-flash'])];
+const ATTEMPT_MS = 25_000;
 const MAX_B64 = 9_000_000; // حوالي 6.5 ميجابايت للملف الأصلي
 const DEADLINE_MS = 130_000; // حد Supabase 150 ثانية
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -56,14 +59,16 @@ Deno.serve(async (req) => {
     const t0 = Date.now();
     const seen: string[] = [];
     let busy = false, quota = false;
-    for (const model of MODELS) {
+    for (const model of kind === 'bud' ? MODELS_BUD : MODELS_EXP) {
       const gc = { ...body.generationConfig } as Record<string, unknown>;
-      if (model.startsWith('gemini-2.5')) gc.thinkingConfig = { thinkingBudget: 0 };
+      // التفكير بيبطّأ القراءة جداً: نقفله في 2.5، وأقل مستوى في الموديلات الأحدث
+      gc.thinkingConfig = model.startsWith('gemini-2.5') ? { thinkingBudget: 0 } : { thinkingLevel: 'low' };
       for (let attempt = 0; attempt < 2; attempt++) {
         const left = DEADLINE_MS - (Date.now() - t0);
         if (left < 12_000) break;
         const ac = new AbortController();
-        const tm = setTimeout(() => ac.abort(), Math.min(45_000, left));
+        const tm = setTimeout(() => ac.abort(), Math.min(model.includes('lite') ? ATTEMPT_MS : 40_000, left - 5_000));
+        const ta = Date.now();
         let st = 0, t = '';
         try {
           const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
@@ -77,20 +82,22 @@ Deno.serve(async (req) => {
           if ((e as Error).name !== 'AbortError') throw e;
           st = -1;
         } finally { clearTimeout(tm); }
-        seen.push(`${model}:${st === -1 ? 'timeout' : st}`);
+        seen.push(`${model}:${st === -1 ? 'timeout' : st}:${Math.round((Date.now() - ta) / 1000)}s`);
         if (st >= 200 && st < 300) {
           let j: any = {};
           try { j = JSON.parse(t); } catch { /* */ }
           const text = (j?.candidates?.[0]?.content?.parts ?? []).map((p: any) => p?.text ?? '').join('').trim();
           if (text) {
-            if (kind === 'bud') console.log('bud-read', JSON.stringify({ model, files: list.length, ms: Date.now() - t0, attempts: seen, text: text.slice(0, 800) }));
+            console.log(kind + '-read', JSON.stringify({ model, files: list.length, ms: Date.now() - t0, attempts: seen, text: text.slice(0, kind === 'bud' ? 800 : 200) }));
             return json({ text, model });
           }
           break;
         }
         if (st === 401 || st === 403) return json({ error: 'مفتاح Gemini مش شغال (' + st + '). اعمل مفتاح جديد من Google AI Studio.' }, 502);
         if (st === 429) { quota = true; break; }
-        if (st === 503 || st === 500 || st === 504 || st === -1) { busy = true; if (attempt === 0) { await sleep(2000); continue; } break; }
+        if (st === -1) { busy = true; break; } // اتأخر: نجرب الموديل اللي بعده بدل ما نعيد نفس الموديل
+        if (st === 503 || st === 500 || st === 504) { busy = true; if (attempt === 0) { await sleep(1500); continue; } break; }
+        if (st === 400) console.log('read-invoice 400', model, t.slice(0, 300));
         break;
       }
     }

@@ -490,7 +490,7 @@ function scanHomo(src,dst){// يحسب تحويل من نقاط dst (المست�
 }
 async function scanProcess(img,q){
  const dd=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);let W=Math.max(dd(q[0],q[1]),dd(q[3],q[2])),H=Math.max(dd(q[0],q[3]),dd(q[1],q[2]));
- const sc=Math.min(1,2200/Math.max(W,H));W=Math.max(50,Math.round(W*sc));H=Math.max(50,Math.round(H*sc));
+ const sc=Math.min(1,2000/Math.max(W,H));W=Math.max(50,Math.round(W*sc));H=Math.max(50,Math.round(H*sc));
  const W0=img.naturalWidth,H0=img.naturalHeight,ks=Math.min(1,3200/Math.max(W0,H0)),sw=Math.round(W0*ks),sh=Math.round(H0*ks);
  const cv=document.createElement('canvas');cv.width=sw;cv.height=sh;const cx=cv.getContext('2d',{willReadFrequently:true});cx.drawImage(img,0,0,sw,sh);
  const D=cx.getImageData(0,0,sw,sh).data;
@@ -1221,8 +1221,8 @@ async function apiRead(file,kind){
 }
 async function fnRead(file,kind){
  setStep('تجهيز الملف…');
- if((file.type||'').startsWith('image/')&&file.size>1.5e6){
-  try{const bm=await createImageBitmap(file),k=Math.min(1,2000/Math.max(bm.width,bm.height)),cv=document.createElement('canvas');cv.width=Math.round(bm.width*k);cv.height=Math.round(bm.height*k);cv.getContext('2d').drawImage(bm,0,0,cv.width,cv.height);file=await new Promise(r=>cv.toBlob(r,'image/jpeg',.85))}catch(e){}
+ if((file.type||'').startsWith('image/')&&file.size>6e5){
+  try{const bm=await createImageBitmap(file),k=Math.min(1,1600/Math.max(bm.width,bm.height)),cv=document.createElement('canvas');cv.width=Math.round(bm.width*k);cv.height=Math.round(bm.height*k);cv.getContext('2d').drawImage(bm,0,0,cv.width,cv.height);file=await new Promise(r=>cv.toBlob(r,'image/jpeg',.8))}catch(e){}
  }
  const b64=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=()=>rej(r.error);r.readAsDataURL(file)});
  const mime=file.type||'application/pdf';
