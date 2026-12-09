@@ -442,26 +442,46 @@ const costForm=()=>`<div class="card wr"><h3>🧾 تسجيل فاتورة كتك
 /* ===== سكانر الفواتير: يلاقي الورقة لوحده، يقصها ويعدلها، يحسن الألوان، ويحفظها PDF ===== */
 const scanLoad=file=>new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error('تعذّر فتح الصورة'));im.src=u});
 function scanDetect(img){
- const W0=img.naturalWidth,H0=img.naturalHeight,k=Math.min(1,400/Math.max(W0,H0)),w=Math.max(8,Math.round(W0*k)),h=Math.max(8,Math.round(H0*k)),N=w*h;
+ const W0=img.naturalWidth,H0=img.naturalHeight,k=Math.min(1,480/Math.max(W0,H0)),w=Math.max(8,Math.round(W0*k)),h=Math.max(8,Math.round(H0*k)),N=w*h,def=[[0,0],[W0,0],[W0,H0],[0,H0]];
  const cv=document.createElement('canvas');cv.width=w;cv.height=h;const cx=cv.getContext('2d',{willReadFrequently:true});cx.drawImage(img,0,0,w,h);
- const D=cx.getImageData(0,0,w,h).data,g0=new Float32Array(N);for(let i=0;i<N;i++)g0[i]=D[i*4]*.299+D[i*4+1]*.587+D[i*4+2]*.114;
- const g=new Uint8Array(N),hist=new Array(256).fill(0);for(let y=0;y<h;y++)for(let x=0;x<w;x++){let s=0,n=0;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const yy=y+dy,xx=x+dx;if(yy<0||xx<0||yy>=h||xx>=w)continue;s+=g0[yy*w+xx];n++}const v=(s/n)|0;g[y*w+x]=v;hist[v]++}
+ const D=cx.getImageData(0,0,w,h).data,l0=new Float32Array(N),s0=new Float32Array(N);for(let i=0;i<N;i++){const r=D[i*4],gg=D[i*4+1],b=D[i*4+2];l0[i]=r*.299+gg*.587+b*.114;s0[i]=Math.max(r,gg,b)-Math.min(r,gg,b)}
+ const blur=(a,R)=>{const t=new Float32Array(N),o=new Float32Array(N);for(let y=0;y<h;y++){let s=0,n=0;for(let x=-R;x<w;x++){if(x+R<w){s+=a[y*w+x+R];n++}if(x-R-1>=0){s-=a[y*w+x-R-1];n--}if(x>=0)t[y*w+x]=s/n}}for(let x=0;x<w;x++){let s=0,n=0;for(let y=-R;y<h;y++){if(y+R<h){s+=t[(y+R)*w+x];n++}if(y-R-1>=0){s-=t[(y-R-1)*w+x];n--}if(y>=0)o[y*w+x]=s/n}}return o};
+ const L=blur(l0,2),Sa=blur(s0,2),E=new Float32Array(N);
+ for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=y*w+x,gx=L[i+1]-L[i-1],gy=L[i+w]-L[i-w],sx=Sa[i+1]-Sa[i-1],sy=Sa[i+w]-Sa[i-w];E[i]=Math.hypot(gx,gy)+.8*Math.hypot(sx,sy)}
+ const srt=Float32Array.from(E).sort(),p99=srt[Math.floor(N*.99)]||1,nz=srt[Math.floor(N*.5)]||.5,T=Math.max(4,p99*.28),Ts=Math.max(3,nz*4,p99*.1);
+ const C=[];
+ // (أ) أكبر مساحة فاتحة (الورقة) بعتبات مختلفة، بشرط ما تكونش لازقة في حواف الصورة كلها
+ const g=new Uint8Array(N),hist=new Array(256).fill(0);for(let i=0;i<N;i++){const v=Math.min(255,Math.max(0,(L[i]-.6*Sa[i])|0));g[i]=v;hist[v]++}
  let sum=0;for(let i=0;i<256;i++)sum+=i*hist[i];let sB=0,wB=0,best=0,otsu=128;
  for(let t=0;t<256;t++){wB+=hist[t];if(!wB)continue;const wF=N-wB;if(!wF)break;sB+=t*hist[t];const mB=sB/wB,mF=(sum-sB)/wF,v=wB*wF*(mB-mF)*(mB-mF);if(v>best){best=v;otsu=t}}
- const seen=new Uint8Array(N),st=new Int32Array(N),def=[[0,0],[W0,0],[W0,H0],[0,H0]];let bestQ=null,bestS=0;
- for(const th of [otsu,otsu+12,otsu+25,otsu-12]){if(th<20||th>245)continue;seen.fill(0);let bc=null,bn=0;
-  for(let s0=0;s0<N;s0++){if(seen[s0]||g[s0]<=th)continue;let sp=0,n=0;st[sp++]=s0;seen[s0]=1;const pts=[];
-   while(sp){const p=st[--sp];n++;pts.push(p);const x=p%w,y=(p/w)|0;
+ const seen=new Uint8Array(N),st=new Int32Array(N);
+ for(const th of [otsu,otsu+12,otsu+25,otsu-12]){if(th<20||th>245)continue;seen.fill(0);let bc=null,bn=0,bb=0;
+  for(let q0=0;q0<N;q0++){if(seen[q0]||g[q0]<=th)continue;let sp=0,n=0,bd=0;st[sp++]=q0;seen[q0]=1;const pts=[];
+   while(sp){const p=st[--sp];n++;pts.push(p);const x=p%w,y=(p/w)|0;if(x===0||y===0||x===w-1||y===h-1)bd++;
     if(x>0&&!seen[p-1]&&g[p-1]>th){seen[p-1]=1;st[sp++]=p-1}if(x<w-1&&!seen[p+1]&&g[p+1]>th){seen[p+1]=1;st[sp++]=p+1}
     if(y>0&&!seen[p-w]&&g[p-w]>th){seen[p-w]=1;st[sp++]=p-w}if(y<h-1&&!seen[p+w]&&g[p+w]>th){seen[p+w]=1;st[sp++]=p+w}}
-   if(n>bn){bn=n;bc=pts}}
-  if(!bc||bn<N*.08||bn>N*.97)continue;
+   if(n>bn){bn=n;bc=pts;bb=bd}}
+  if(!bc||bn<N*.06||bb>(w+h)*.6)continue;
   let tl,tr,br2,bl,a1=1e9,a2=-1e9,a3=-1e9,a4=1e9;
   for(const p of bc){const x=p%w,y=(p/w)|0,s=x+y,d=x-y;if(s<a1){a1=s;tl=[x,y]}if(s>a3){a3=s;br2=[x,y]}if(d>a2){a2=d;tr=[x,y]}if(d<a4){a4=d;bl=[x,y]}}
-  const q=[tl,tr,br2,bl],area=Math.abs(q.reduce((s,[x,y],i)=>{const[x2,y2]=q[(i+1)%4];return s+x*y2-x2*y},0))/2;
-  if(area<N*.08)continue;const fill=bn/area,sc=fill>1.15?0:Math.min(fill,1)*Math.sqrt(area/N);
-  if(fill>.78&&sc>bestS){bestS=sc;bestQ=q.map(([x,y])=>[(x+.5)/k,(y+.5)/k])}}
- return bestQ?{q:bestQ,auto:true}:{q:def,auto:false};
+  C.push([tl,tr,br2,bl])}
+ // (ب) من كل حافة للصورة لجوه: أول حافة قوية، وبعدين خط مستقيم (RANSAC) لكل جنب
+ const side=(nS,len,at)=>{const P=[];for(let j=0;j<nS;j++){const u=(j+.5)/nS;let mx=0;const lim=Math.floor(len*.48);for(let t=1;t<lim;t++){const e=at(u,t);if(e>mx)mx=e}if(mx<Math.max(3,nz*5))continue;const th=Math.max(nz*5,3,mx*.22);for(let t=1;t<lim;t++){if(at(u,t)>=th){let pk=t,pv=at(u,t);const te=Math.min(lim,t+Math.max(3,len*.025));for(let z=t;z<te;z++){const e=at(u,z);if(e>pv){pv=e;pk=z}}P.push([u,pk]);break}}}return P};
+ const at=(x,y)=>E[Math.min(h-1,Math.max(0,y|0))*w+Math.min(w-1,Math.max(0,x|0))];
+ const pl=side(70,w,(u,t)=>at(t,u*h)).map(([u,t])=>[t,u*h]),pr=side(70,w,(u,t)=>at(w-1-t,u*h)).map(([u,t])=>[w-1-t,u*h]),pt=side(70,h,(u,t)=>at(u*w,t)).map(([u,t])=>[u*w,t]),pb=side(70,h,(u,t)=>at(u*w,h-1-t)).map(([u,t])=>[u*w,h-1-t]);
+ const fit=P=>{if(P.length<12)return null;let bst=null,bi=0;for(let it=0;it<160;it++){const a=P[(Math.random()*P.length)|0],b=P[(Math.random()*P.length)|0];if(a===b)continue;const nx=b[1]-a[1],ny=a[0]-b[0],nn=Math.hypot(nx,ny);if(!nn)continue;let c=0;for(const p of P)if(Math.abs((p[0]-a[0])*nx+(p[1]-a[1])*ny)/nn<2.2)c++;if(c>bi){bi=c;bst=[a,b]}}if(!bst||bi<P.length*.35||bi<10)return null;return bst};
+ const X=(A,B)=>{if(!A||!B)return null;const[[x1,y1],[x2,y2]]=A,[[x3,y3],[x4,y4]]=B,d=(x1-x2)*(y3-y4)-(y1-y2)*(x3-x4);if(Math.abs(d)<1e-6)return null;const a=x1*y2-y1*x2,b=x3*y4-y3*x4;return[(a*(x3-x4)-(x1-x2)*b)/d,(a*(y3-y4)-(y1-y2)*b)/d]};
+ {const Ll=fit(pl),Lr=fit(pr),Lt=fit(pt),Lb=fit(pb),q=[X(Lt,Ll),X(Lt,Lr),X(Lb,Lr),X(Lb,Ll)];if(q.every(p=>p&&p[0]>-w*.05&&p[0]<w*1.05&&p[1]>-h*.05&&p[1]<h*1.05))C.push(q.map(([x,y])=>[Math.min(w,Math.max(0,x)),Math.min(h,Math.max(0,y))]))}
+ // تقييم: كل جنب لازم يمشي على حافة حقيقية
+ const conv=q=>{let s=0;for(let i=0;i<4;i++){const a=q[i],b=q[(i+1)%4],c=q[(i+2)%4],z=(b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]);if(!s)s=Math.sign(z);else if(Math.sign(z)!==s)return false}return true};
+ let bestQ=null,bestS=0;
+ for(const q of C){const area=Math.abs(q.reduce((s,[x,y],i)=>{const[x2,y2]=q[(i+1)%4];return s+x*y2-x2*y},0))/2;if(area<N*.12||area>N*.985||!conv(q))continue;
+  let sup=0,mn=1;for(let i=0;i<4;i++){const a=q[i],b=q[(i+1)%4],ln=Math.hypot(b[0]-a[0],b[1]-a[1]);if(ln<w*.08){mn=0;break}const nx=-(b[1]-a[1])/ln,ny=(b[0]-a[0])/ln;let ok=0,n=0;
+   for(let t=.08;t<=.92;t+=.02){const x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t;if(x<2||y<2||x>w-3||y>h-3){n++;ok++;continue}let m=0;for(let d=-2;d<=2;d++)m=Math.max(m,at(x+nx*d,y+ny*d));n++;if(m>=Ts)ok++}
+   const f=ok/n;sup+=f/4;mn=Math.min(mn,f)}
+  const sc=sup*(mn>.45?1:.3)*(.7+.3*Math.sqrt(area/N));if(sc>bestS){bestS=sc;bestQ=q}}
+ if(!bestQ||bestS<.5)return{q:def,auto:false};
+ return{q:bestQ.map(([x,y])=>[x/k,y/k]),auto:true};
 }
 function scanHomo(src,dst){// يحسب تحويل من نقاط dst (المستطيل) إلى src (الورقة)
  const A=[],B=[];for(let i=0;i<4;i++){const[x,y]=dst[i],[u,v]=src[i];A.push([x,y,1,0,0,0,-u*x,-u*y]);B.push(u);A.push([0,0,0,x,y,1,-v*x,-v*y]);B.push(v)}
@@ -470,24 +490,31 @@ function scanHomo(src,dst){// يحسب تحويل من نقاط dst (المست�
 }
 async function scanProcess(img,q){
  const dd=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);let W=Math.max(dd(q[0],q[1]),dd(q[3],q[2])),H=Math.max(dd(q[0],q[3]),dd(q[1],q[2]));
- const sc=Math.min(1,1800/Math.max(W,H));W=Math.max(50,Math.round(W*sc));H=Math.max(50,Math.round(H*sc));
- const W0=img.naturalWidth,H0=img.naturalHeight,ks=Math.min(1,3000/Math.max(W0,H0)),sw=Math.round(W0*ks),sh=Math.round(H0*ks);
+ const sc=Math.min(1,2200/Math.max(W,H));W=Math.max(50,Math.round(W*sc));H=Math.max(50,Math.round(H*sc));
+ const W0=img.naturalWidth,H0=img.naturalHeight,ks=Math.min(1,3200/Math.max(W0,H0)),sw=Math.round(W0*ks),sh=Math.round(H0*ks);
  const cv=document.createElement('canvas');cv.width=sw;cv.height=sh;const cx=cv.getContext('2d',{willReadFrequently:true});cx.drawImage(img,0,0,sw,sh);
- const D=cx.getImageData(0,0,sw,sh).data,G=new Uint8Array(sw*sh);for(let i=0;i<sw*sh;i++)G[i]=(D[i*4]*.299+D[i*4+1]*.587+D[i*4+2]*.114)|0;
- const Hm=scanHomo(q.map(([x,y])=>[x*ks,y*ks]),[[0,0],[W,0],[W,H],[0,H]]);
- const O=new Uint8ClampedArray(W*H);
- for(let y=0;y<H;y++){for(let x=0;x<W;x++){const z=Hm[6]*x+Hm[7]*y+1,u=(Hm[0]*x+Hm[1]*y+Hm[2])/z,v=(Hm[3]*x+Hm[4]*y+Hm[5])/z;
-  const x0=Math.floor(u),y0=Math.floor(v);if(x0<0||y0<0||x0>=sw-1||y0>=sh-1){O[y*W+x]=255;continue}const fx=u-x0,fy=v-y0,p=y0*sw+x0;
-  O[y*W+x]=G[p]*(1-fx)*(1-fy)+G[p+1]*fx*(1-fy)+G[p+sw]*(1-fx)*fy+G[p+sw+1]*fx*fy}
+ const D=cx.getImageData(0,0,sw,sh).data;
+ // قص بسيط لجوه علشان مايفضلش خط من الخلفية على الحواف
+ const mx=W*.008,my=H*.008,Hm=scanHomo(q.map(([x,y])=>[x*ks,y*ks]),[[-mx,-my],[W+mx,-my],[W+mx,H+my],[-mx,H+my]]);
+ const R=new Uint8ClampedArray(W*H*3),O=new Float32Array(W*H);
+ for(let y=0;y<H;y++){for(let x=0;x<W;x++){const z=Hm[6]*x+Hm[7]*y+1,u=(Hm[0]*x+Hm[1]*y+Hm[2])/z,v=(Hm[3]*x+Hm[4]*y+Hm[5])/z,o=y*W+x;
+  const x0=Math.floor(u),y0=Math.floor(v);if(x0<0||y0<0||x0>=sw-1||y0>=sh-1){R[o*3]=R[o*3+1]=R[o*3+2]=255;O[o]=255;continue}const fx=u-x0,fy=v-y0,p=(y0*sw+x0)*4,p2=p+sw*4;
+  for(let c=0;c<3;c++)R[o*3+c]=D[p+c]*(1-fx)*(1-fy)+D[p+4+c]*fx*(1-fy)+D[p2+c]*(1-fx)*fy+D[p2+4+c]*fx*fy;
+  O[o]=R[o*3]*.299+R[o*3+1]*.587+R[o*3+2]*.114}
   if(y%200===0)await new Promise(r=>setTimeout(r,0))}
- // تحسين: قسمة على الخلفية (يشيل الظل) + تباين زي السكانر
- const I=new Float64Array((W+1)*(H+1));for(let y=0;y<H;y++){let rs=0;for(let x=0;x<W;x++){rs+=O[y*W+x];I[(y+1)*(W+1)+x+1]=I[y*(W+1)+x+1]+rs}}
- const r=Math.max(8,Math.round(Math.max(W,H)/28)),out=document.createElement('canvas');out.width=W;out.height=H;const ox=out.getContext('2d'),od=ox.createImageData(W,H);
- for(let y=0;y<H;y++){const y1=Math.max(0,y-r),y2=Math.min(H,y+r+1);for(let x=0;x<W;x++){const x1=Math.max(0,x-r),x2=Math.min(W,x+r+1),n=(y2-y1)*(x2-x1),m=(I[y2*(W+1)+x2]-I[y1*(W+1)+x2]-I[y2*(W+1)+x1]+I[y1*(W+1)+x1])/n;
-  let v=O[y*W+x]/Math.max(1,m)*255;v=(v-75)*255/(248-75);v=v<0?0:v>255?255:v;const j=(y*W+x)*4;od.data[j]=od.data[j+1]=od.data[j+2]=v;od.data[j+3]=255}}
- const rc=document.createElement('canvas');rc.width=W;rc.height=H;const rx=rc.getContext('2d'),rd=rx.createImageData(W,H);for(let i=0;i<W*H;i++){rd.data[i*4]=rd.data[i*4+1]=rd.data[i*4+2]=O[i];rd.data[i*4+3]=255}rx.putImageData(rd,0,0);
+ // الخلفية = أفتح لون حوالين كل نقطة (بيشيل الظل والإضاءة) وبعدين تبييض الورقة وتغميق الكتابة مع الحفاظ على الألوان (الأختام والشعارات)
+ const r=Math.max(10,Math.round(Math.max(W,H)/40)),sw2=Math.ceil(W/r),sh2=Math.ceil(H/r),BG=new Float32Array(sw2*sh2);
+ for(let by=0;by<sh2;by++)for(let bx=0;bx<sw2;bx++){const hs=new Uint32Array(64);let n=0;for(let y=by*r;y<Math.min(H,by*r+r);y+=2)for(let x=bx*r;x<Math.min(W,bx*r+r);x+=2){hs[O[y*W+x]>>2]++;n++}let c=0,t=n*.9,v=63;for(let i=0;i<64;i++){c+=hs[i];if(c>=t){v=i;break}}BG[by*sw2+bx]=v*4+2}
+ const BG2=new Float32Array(sw2*sh2);for(let y=0;y<sh2;y++)for(let x=0;x<sw2;x++){let m=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const yy=Math.min(sh2-1,Math.max(0,y+dy)),xx=Math.min(sw2-1,Math.max(0,x+dx));m=Math.max(m,BG[yy*sw2+xx])}BG2[y*sw2+x]=m}
+ const bgAt=(x,y)=>{const fx=Math.min(sw2-1.001,Math.max(0,x/r-.5)),fy=Math.min(sh2-1.001,Math.max(0,y/r-.5)),x0=fx|0,y0=fy|0,ax=fx-x0,ay=fy-y0,x1=Math.min(sw2-1,x0+1),y1=Math.min(sh2-1,y0+1);return BG2[y0*sw2+x0]*(1-ax)*(1-ay)+BG2[y0*sw2+x1]*ax*(1-ay)+BG2[y1*sw2+x0]*(1-ax)*ay+BG2[y1*sw2+x1]*ax*ay};
+ const LUT=new Uint8ClampedArray(512);for(let i=0;i<512;i++){let v=i/2/255;v=(v-.2)/(.88-.2);v=v<0?0:v>1?1:v;v=Math.pow(v,1.3);LUT[i]=Math.round(v*255)}
+ // توازن الأبيض: لون الورقة يبقى أبيض حتى لو الإضاءة صفرا
+ const WB=[0,0,0];let wn=0;for(let y=0;y<H;y+=4)for(let x=0;x<W;x+=4){const o=y*W+x;if(O[o]>=bgAt(x,y)*.92){WB[0]+=R[o*3];WB[1]+=R[o*3+1];WB[2]+=R[o*3+2];wn++}}const wl=wn?(WB[0]*.299+WB[1]*.587+WB[2]*.114)/wn:1,wb=WB.map(v=>wn&&v?Math.min(1.6,Math.max(.6,wl/(v/wn))):1);
+ const out=document.createElement('canvas');out.width=W;out.height=H;const ox=out.getContext('2d'),od=ox.createImageData(W,H);
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const o=y*W+x,f=255/Math.max(40,bgAt(x,y)),j=o*4;for(let c=0;c<3;c++){const v=Math.min(511,Math.round(R[o*3+c]*f*wb[c]*2));od.data[j+c]=LUT[v]}od.data[j+3]=255}
  ox.putImageData(od,0,0);
- const blob=await new Promise(res=>out.toBlob(res,'image/jpeg',.85)),rb=await new Promise(res=>rc.toBlob(res,'image/jpeg',.88));return{blob,rb,W,H};
+ const rc=document.createElement('canvas');rc.width=W;rc.height=H;const rx=rc.getContext('2d'),rd=rx.createImageData(W,H);for(let i=0;i<W*H;i++){rd.data[i*4]=R[i*3];rd.data[i*4+1]=R[i*3+1];rd.data[i*4+2]=R[i*3+2];rd.data[i*4+3]=255}rx.putImageData(rd,0,0);
+ const blob=await new Promise(res=>out.toBlob(res,'image/jpeg',.82)),rb=await new Promise(res=>rc.toBlob(res,'image/jpeg',.88));return{blob,rb,W,H};
 }
 function scanPdf(jpg,W,H){
  const pw=595.28,ph=+(pw*H/W).toFixed(2),enc=s=>new TextEncoder().encode(s),parts=[],off=[];let len=0;const add=b=>{parts.push(b);len+=b.length};
