@@ -339,7 +339,7 @@ async function xlm(name,sheets,plain){
 }
 const xl=(name,rows)=>xlm(name,[[AR[mi],rows]]);
 /* ---- بناة صفوف Excel ---- */
-const rSales=M=>{const D=M.days,sm=k=>D.reduce((a,d)=>a+num(d[k]),0),R=[['التاريخ','الشبكة بالنظام','الموازنة','البنك','الرسوم البنكية','الكاش بالنظام','الكاش الفعلي','فرق الشبكة والموازنة','فرق الموازنة والبنك','فرق الكاش بالنظام والفعلي','نتيجة الفرق']];let t1=0,t2=0,t3=0;D.forEach(d=>{const a=num(d.bud)-num(d.net),b=num(d.cash)-num(d.act),c=num(d.bud)-num(d.bank);t1+=a;t2+=b;t3+=c;R.push([d.d,num(d.net),num(d.bud),num(d.bank),num(d.fee),num(d.cash),num(d.act),a,c,b,a+b])});R.push(['الإجمالي',sm('net'),sm('bud'),sm('bank'),sm('fee'),sm('cash'),sm('act'),t1,t3,t2,t1+t2]);return R};
+const rSales=M=>{const D=M.days,sm=k=>D.reduce((a,d)=>a+num(d[k]),0),R=[['التاريخ','الشبكة بالنظام','الموازنة','البنك','الرسوم البنكية','الكاش بالنظام','الكاش الفعلي','فرق الشبكة والموازنة','فرق الموازنة والبنك','فرق الكاش بالنظام والفعلي','نتيجة الفرق']];let t1=0,t2=0,t3=0;D.forEach(d=>{const a=num(d.bud)-num(d.net),b=num(d.act)-num(d.cash),c=num(d.bud)-num(d.bank);t1+=a;t2+=b;t3+=c;R.push([d.d,num(d.net),num(d.bud),num(d.bank),num(d.fee),num(d.cash),num(d.act),a,c,b,a+b])});R.push(['الإجمالي',sm('net'),sm('bud'),sm('bank'),sm('fee'),sm('cash'),sm('act'),t1,t3,t2,t1+t2]);return R};
 const fsafe=t=>String(t||'').replace(/[\\/:*?"<>|\n\r\t]+/g,' ').replace(/\s+/g,' ').trim().slice(0,40);
 const extOf=n=>{const m=String(n||'').match(/\.([a-z0-9]{2,5})$/i);return m?m[1].toLowerCase():'pdf'};
 const attName=(k,d,who,no,fn)=>[String(k).padStart(3,'0'),d||'',fsafe(who),fsafe(no)].filter(Boolean).join('_')+'.'+extOf(fn);
@@ -430,7 +430,7 @@ function pgSales(){
  if(br===ALL)return ph('📋 جدول تفاصيل المبيعات')+needBr();
  const M=mo(br,yr,mi),sm=k=>M.days.reduce((a,d)=>a+num(d[k]),0),f=x=>V(fmt(x),x<0?'neg':'');
  let T={tot:0,t2:0,d1:0,d2:0,d3:0};
- const rows=M.days.map((d,i)=>{const tot=DL.reduce((a,[k])=>a+num(d[k]),0)+num(d.net)+num(d.cash)-num(d.disc),d1=num(d.bud)-num(d.bank),d2=num(d.net)-num(d.bud),d3=num(d.cash)-num(d.act);const t2=DL.reduce((a,[k])=>a+num(d[k]),0)+num(d.cash)+num(d.bud);T.tot+=tot;T.t2+=t2;T.d1+=d1;T.d2+=d2;T.d3+=d3;
+ const rows=M.days.map((d,i)=>{const tot=DL.reduce((a,[k])=>a+num(d[k]),0)+num(d.net)+num(d.cash)-num(d.disc),d1=num(d.bud)-num(d.bank),d2=num(d.bud)-num(d.net),d3=num(d.act)-num(d.cash);const t2=DL.reduce((a,[k])=>a+num(d[k]),0)+num(d.cash)+num(d.bud);T.tot+=tot;T.t2+=t2;T.d1+=d1;T.d2+=d2;T.d3+=d3;
   return`<tr><td>${IN(`d:${i}:d`,d.d,'date')}</td>${DL.map(([k])=>`<td>${IN(`d:${i}:${k}`,d[k])}</td>`).join('')}${['net','cash','ord','disc'].map(k=>`<td>${IN(`d:${i}:${k}`,d[k])}</td>`).join('')}<td>${V(fmt(tot))}</td><td>${V(fmt(t2))}</td><td>${IN(`d:${i}:bud`,d.bud)}</td><td>${IN(`d:${i}:bank`,d.bank)}</td><td>${f(d1)}</td><td>${f(d2)}</td><td>${IN(`d:${i}:act`,d.act)}</td><td>${f(d3)}</td><td>${f(d2+d3)}</td><td><button class="del" data-act="delDay:${i}">🗑</button></td></tr>`}).join('');
  const h=TH('التاريخ')+DL.map(([k,n])=>TH(n,'a')).join('')+TH('الشبكة بالنظام','a')+TH('الكاش بالنظام','a')+TH('عدد الطلبات','a')+TH('الخصم','a')+TH('صافي المبيعات شامل الضريبة','b')+TH('المبيعات شامل الموازنة','b')+TH('الموازنة','c')+TH('البنك','c')+TH('فرق الموازنة والبنك','d')+TH('فرق الشبكة والموازنة','d')+TH('الكاش الفعلي','c')+TH('فرق الكاش والكاش الفعلي','d')+TH('نتيجة فروقات الشبكة والكاش','e')+TH('');
  const foot=`<tfoot><tr><td>الإجمالي</td>${DL.map(([k])=>`<td>${V(fmt(sm(k)))}</td>`).join('')}${['net','cash','ord','disc'].map(k=>`<td>${V(fmt(sm(k)))}</td>`).join('')}<td>${V(fmt(T.tot))}</td><td>${V(fmt(T.t2))}</td><td>${V(fmt(sm('bud')))}</td><td>${V(fmt(sm('bank')))}</td><td>${f(T.d1)}</td><td>${f(T.d2)}</td><td>${V(fmt(sm('act')))}</td><td>${f(T.d3)}</td><td>${f(T.d2+T.d3)}</td><td></td></tr></tfoot>`;
@@ -620,8 +620,8 @@ function pgMan(){
 const allHint=()=>'<p class="hint">ده ملخص لكل الفروع للعرض بس. اختار فرع من فوق عشان تشوف تفاصيله وتعدّل.</p>';
 function salesAll(){
  const K=['net','bud','bank','fee','cash','act'],T={};K.forEach(k=>T[k]=0);
- const rows=S.branches.map(b=>{const M=S.mo[`${b}|${yr}|${mi}`],D=M?M.days:[],s={};K.forEach(k=>{s[k]=D.reduce((a,d)=>a+num(d[k]),0);T[k]+=s[k]});const d1=s.bud-s.net,d3=s.bud-s.bank,d2=s.cash-s.act;return`<tr><td><b>${esc(b)}</b></td>${K.map(k=>`<td>${V(fmt(s[k]))}</td>`).join('')}<td>${V(fmt(d1),d1<0?'neg':'')}</td><td>${V(fmt(d3),d3<0?'neg':'')}</td><td>${V(fmt(d2),d2<0?'neg':'')}</td><td>${V(fmt(d1+d2),d1+d2<0?'neg':'')}</td></tr>`}).join('');
- const t1=T.bud-T.net,t3=T.bud-T.bank,t2=T.cash-T.act;
+ const rows=S.branches.map(b=>{const M=S.mo[`${b}|${yr}|${mi}`],D=M?M.days:[],s={};K.forEach(k=>{s[k]=D.reduce((a,d)=>a+num(d[k]),0);T[k]+=s[k]});const d1=s.bud-s.net,d3=s.bud-s.bank,d2=s.act-s.cash;return`<tr><td><b>${esc(b)}</b></td>${K.map(k=>`<td>${V(fmt(s[k]))}</td>`).join('')}<td>${V(fmt(d1),d1<0?'neg':'')}</td><td>${V(fmt(d3),d3<0?'neg':'')}</td><td>${V(fmt(d2),d2<0?'neg':'')}</td><td>${V(fmt(d1+d2),d1+d2<0?'neg':'')}</td></tr>`}).join('');
+ const t1=T.bud-T.net,t3=T.bud-T.bank,t2=T.act-T.cash;
  return`<div class="card">${allHint()}${TB(TH('الفرع')+TH('الشبكة بالنظام','a')+TH('الموازنة','c')+TH('البنك','c')+TH('الرسوم البنكية','d')+TH('الكاش بالنظام','a')+TH('الكاش الفعلي','c')+TH('فرق الشبكة والموازنة','d')+TH('فرق الموازنة والبنك','d')+TH('فرق الكاش','d')+TH('نتيجة الفرق','e'),rows,`<tfoot><tr><td>الإجمالي</td>${K.map(k=>`<td>${V(fmt(T[k]))}</td>`).join('')}<td>${V(fmt(t1))}</td><td>${V(fmt(t3))}</td><td>${V(fmt(t2))}</td><td>${V(fmt(t1+t2))}</td></tr></tfoot>`)}</div>`;
 }
 function expAll(){
@@ -910,11 +910,11 @@ function pgSalesL(){
  const M=mo(br,yr,mi),sm=k=>M.days.reduce((a,d)=>a+num(d[k]),0),f=x=>V(fmt(x),x<0?'neg':'');
  let T1=0,T2=0;
  let T3=0;
- const rows=M.days.map((d,i)=>{const d1=num(d.bud)-num(d.net),d2=num(d.cash)-num(d.act),d3=num(d.bud)-num(d.bank);T1+=d1;T2+=d2;T3+=d3;
+ const rows=M.days.map((d,i)=>{const d1=num(d.bud)-num(d.net),d2=num(d.act)-num(d.cash),d3=num(d.bud)-num(d.bank);T1+=d1;T2+=d2;T3+=d3;
   return`<tr><td>${IN(`d:${i}:d`,d.d,'date')}</td>${['net','bud','bank','fee','cash','act'].map(k=>`<td>${IN(`d:${i}:${k}`,d[k])}</td>`).join('')}<td>${f(d1)}</td><td>${f(d3)}</td><td>${f(d2)}</td><td>${f(d1+d2)}</td><td>${budCell(d,i)}</td><td><button class="del" data-act="delDay:${i}">🗑</button></td></tr>`}).join('');
  const h=TH('التاريخ')+TH('الشبكة بالنظام','a')+TH('الموازنة','c')+TH('البنك','c')+TH('الرسوم البنكية','d')+TH('الكاش بالنظام','a')+TH('الكاش الفعلي','c')+TH('فرق الشبكة والموازنة','d')+TH('فرق الموازنة والبنك','d')+TH('فرق الكاش بالنظام والفعلي','d')+TH('نتيجة الفرق','e')+TH('موازنة PDF')+TH('');
  const foot=`<tfoot><tr><td>الإجمالي</td>${['net','bud','bank','fee','cash','act'].map(k=>`<td>${V(fmt(sm(k)))}</td>`).join('')}<td>${f(T1)}</td><td>${f(T3)}</td><td>${f(T2)}</td><td>${f(T1+T2)}</td><td></td><td></td></tr></tfoot>`;
- return ph(`📋 تفاصيل المبيعات: ${AR[mi]} ${yr}`,btn('addDay','＋ إضافة يوم')+' '+btn('xlSales','⬇ Excel')+' ')+bankCard()+`<div class="card"><p class="hint">فرق الشبكة = الموازنة − الشبكة بالنظام (الموجب يعني الموازنة أكتر من السيستم). فرق الموازنة والبنك = الموازنة − البنك (الموجب يعني إن البنك نازل أقل). فرق الكاش = الكاش بالنظام − الكاش الفعلي (الموجب يعني نقصاً في الفعلي). نتيجة الفرق = مجموع الفرقين. إيرادات الشبكة في الرئيسية وقائمة الدخل = إجمالي الموازنة، وإيرادات الكاش = إجمالي الكاش الفعلي. أرصدة شركات التوصيل تُدخل مرة واحدة شهرياً من قائمة الدخل.</p>${TB(h,rows||'<tr><td colspan="13">لا توجد أيام. أضف يوماً.</td></tr>',foot)}</div>`;
+ return ph(`📋 تفاصيل المبيعات: ${AR[mi]} ${yr}`,btn('addDay','＋ إضافة يوم')+' '+btn('xlSales','⬇ Excel')+' ')+bankCard()+`<div class="card"><p class="hint">فرق الشبكة = الموازنة − الشبكة بالنظام (الموجب يعني الموازنة أكتر من السيستم). فرق الموازنة والبنك = الموازنة − البنك (الموجب يعني إن البنك نازل أقل). فرق الكاش = الكاش الفعلي − الكاش بالنظام (السالب يعني نقصاً في الفعلي). نتيجة الفرق = مجموع الفرقين. إيرادات الشبكة في الرئيسية وقائمة الدخل = إجمالي الموازنة، وإيرادات الكاش = إجمالي الكاش الفعلي. أرصدة شركات التوصيل تُدخل مرة واحدة شهرياً من قائمة الدخل.</p>${TB(h,rows||'<tr><td colspan="13">لا توجد أيام. أضف يوماً.</td></tr>',foot)}</div>`;
 }
 function pgSal(){
  if(SBON&&ME&&ME.role==='manager')return ph('👥 الرواتب')+`<div class="card"><p class="hint">صفحة الرواتب للمدير والملاك بس.</p></div>`;
