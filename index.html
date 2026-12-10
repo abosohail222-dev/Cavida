@@ -1458,7 +1458,8 @@ app.addEventListener('change',async e=>{
  if(e.target.dataset&&e.target.dataset.bkatt!==undefined){const i=e.target;let f=i.files[0];const r=BKS().find(z=>String(z.id)===i.dataset.bkatt);i.value='';if(!f||!r||!(bkCan(r)||bkLate(r)))return;if(/^image\//.test(f.type)||(!f.type&&/\.(jpe?g|png|heic|heif|webp)$/i.test(f.name||''))){f=await scanFlow(f);if(!f)return}
   r._busy=true;r._err='';render();
   try{const ex=(f.name.split('.').pop()||'bin').toLowerCase().replace(/[^a-z0-9]/g,''),key='bank/'+(BID[r.b]||'x')+'/'+uid()+'.'+ex;if(SBON)await DB.upload(key,f);else await idb.put(key,f);r.f=key;r.fn=f.name}catch(err){r._err='تعذّر رفع المرفق: '+((err&&err.message)||err)}
-  if(r.f&&r.hi!==false&&!r.ok){try{const res=await aiRead(f._read||f,'exp'),h=res&&res.list&&res.list[0]?head(res.list[0]):null;if(h){if(h.d)r.d=h.d;if(h.no)r.no=h.no;if(h.sup&&!r.ds)r.ds=h.sup;if(h.total)r.tot=h.total;r.hi=true;r.tax=vatOf(r.tot)}}catch(err){r._err=(r._err?r._err+' ':'')+'ماقدرتش أقرا الفاتورة، اكتب البيانات بإيدك.'}}
+  // أي مرفق = فاتورة: بيتعلّم «بفاتورة» لوحده ويتقري (قبل كده لو السطر لسه «بدون فاتورة» ماكانش بيتقري)
+  if(r.f&&!r.ok){r.hi=true;try{const res=await aiRead(f._read||f,'exp'),h=res&&res.list&&res.list[0]?head(res.list[0]):null;if(h){if(h.d)r.d=h.d;if(h.no)r.no=h.no;if(h.sup&&!r.ds)r.ds=h.sup;if(h.total)r.tot=h.total;r.hi=true;r.tax=vatOf(r.tot)}}catch(err){r._err=(r._err?r._err+' ':'')+'ماقدرتش أقرا الفاتورة، اكتب البيانات بإيدك.'}}
   r._busy=false;bkDirty(r);return render()}
  const i=e.target;
  if(i.dataset.cmp!==undefined){const n=+i.dataset.cmp;cmp=i.checked?[...new Set([...(cmp||[]),n])]:(cmp||[]).filter(x=>x!==n);render();return}
