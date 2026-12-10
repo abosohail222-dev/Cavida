@@ -1257,9 +1257,11 @@ async function aiRead(file,kind){
  return{list:all,warn:warn.trim(),pages:fp.total};
 }
 const D=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'')?s:'';
+// لو التاريخ اللي اتقرى بعيد عن النهارده (أكتر من 45 يوم) وقلب اليوم والشهر بيقرّبه، نقلبهم (الفواتير السعودية بتكتب يوم/شهر/سنة)
+function dFix(d){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d||'');if(!m||+m[3]>12)return d;const now=Date.now(),t=Date.parse(d+'T12:00:00'),sw=`${m[1]}-${m[3]}-${m[2]}`,t2=Date.parse(sw+'T12:00:00'),dd=x=>Math.abs(x-now)/864e5;return dd(t)>45&&!isNaN(t2)&&dd(t2)<dd(t)?sw:d}
 function head(raw){
  const tax=num(raw.total_tax);let total=num(raw.total_incl_tax);if(!total&&has(raw.total_excl_tax))total=num(raw.total_excl_tax)+tax;
- return{no:String(raw.invoice_no||'').trim(),d:D(raw.date),sup:String(raw.supplier||'').trim(),total:+total.toFixed(2),tax:+tax.toFixed(2)};
+ return{no:String(raw.invoice_no||'').trim(),d:dFix(D(raw.date)),sup:String(raw.supplier||'').trim(),total:+total.toFixed(2),tax:+tax.toFixed(2)};
 }
 function reconcile(raw){
  const h=head(raw),L=(raw.lines||[]).map(l=>({n:String(l.name||'').trim(),q:num(l.qty)||1,u:String(l.unit||'').trim(),net:has(l.net)?+l.net:null,tax:has(l.tax)?+l.tax:null,tot:has(l.total)?+l.total:null}));
