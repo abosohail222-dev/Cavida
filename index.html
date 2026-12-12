@@ -225,6 +225,8 @@ const setSnap=()=>JSON.stringify({co:S.company,units:S.units||[],term:S.term||{}
 const ym=(y,m)=>y*12+m,pYM=v=>{const t=/^(\d{4})-(\d{2})$/.exec(v||'');return t?(+t[1])*12+(+t[2]-1):null},ymS=k=>`${Math.floor(k/12)}-${String(k%12+1).padStart(2,'0')}`;
 const EMPS=()=>S.emp||(S.emp=[]);
 const empEff=e=>{if(!SBON||!e.ap)return e;const a=e.ap;return Object.assign({},e,{n:a.n||e.n,t:a.t??e.t,b:BNAME[a.bid]||e.b,h:a.h===''?'':+a.h,gs:a.gs===''?'':+a.gs,bs:a.bs===''?'':+a.bs})};
+// بيانات الموظفين الحالية (قبل الاعتماد) — للسلف
+function empsCur(b,y,m){const k=ym(y,m);return EMPS().filter(e=>!e.dr&&e.b===b&&(pYM(e.s)===null||pYM(e.s)<=k)&&(pYM(e.e)===null||pYM(e.e)>=k))}
 function empsOf(b,y,m){const k=ym(y,m);return EMPS().filter(e=>!SBON||e.ap).map(empEff).filter(e=>e.b===b&&(pYM(e.s)===null||pYM(e.s)<=k)&&(pYM(e.e)===null||pYM(e.e)>=k))}
 const empSnap=(b,y,m)=>empsOf(b,y,m).map(e=>({id:e.id,n:e.n,t:e.t,h:e.h,bs:e.bs,gs:e.gs}));
 const advPlan=(v,iy,im)=>{const n=v.ty==='i'?Math.max(1,Math.round(num(v.k))||1):1;let st=v.ty==='i'?pYM(v.sd):ym(iy,im);if(st===null)st=ym(iy,im)+1;return{n,st}};
@@ -1043,7 +1045,7 @@ function pgEmp(){
 }
 function pgAdv(){
  if(br===ALL)return ph(`💸 سلف الموظفين: ${AR[mi]} ${yr}`)+brTotAdv()+`<div class="card">${allHint()}</div>`;
- const M=mo(br,yr,mi),E=empsOf(br,yr,mi),k0=ym(yr,mi),ld=new Date(yr,mi+1,0).getDate(),nm=id=>{const e=EMPS().find(x=>x.id===id);return e?e.n:''};
+ const M=mo(br,yr,mi),E=empsCur(br,yr,mi),k0=ym(yr,mi),ld=new Date(yr,mi+1,0).getDate(),nm=id=>{const e=EMPS().find(x=>x.id===id);return e?e.n:''};
  const eo=v=>{const L=[...E];if(v.e&&!L.some(e=>e.id===v.e)){const e=EMPS().find(x=>x.id===v.e);if(e)L.push(e)}return`<option value="">— اختر —</option>`+L.map(e=>`<option value="${e.id}"${e.id===v.e?' selected':''}>${esc(e.n)}</option>`).join('')};
  const rows=M.adv.map((v,i)=>{const {n,st}=advPlan(v,yr,mi);return`<tr><td>${v.e||!v.n?`<select data-b="ad:${i}:e">${eo(v)}</select>`:esc(v.n)}</td><td><select data-b="ad:${i}:ty"><option value="m"${v.ty!=='i'?' selected':''}>شهرية</option><option value="i"${v.ty==='i'?' selected':''}>أقساط</option></select></td><td>${IN(`ad:${i}:a`,v.a)}</td><td>${IN(`ad:${i}:d`,v.d,'date')}</td><td>${v.ty==='i'?IN(`ad:${i}:k`,v.k):'—'}</td><td>${v.ty==='i'?`<input data-b="ad:${i}:sd" type="month" value="${esc(v.sd||ymS(k0+1))}">`:`<small>تلقائي: ${yr}-${String(mi+1).padStart(2,'0')}-${ld}</small>`}</td><td class="v">${v.ty==='i'&&num(v.a)?money(num(v.a)/n)+' × '+n:money(num(v.a))}</td><td>${IN(`ad:${i}:x`,v.x,'text')}</td><td><button class="del" data-act="delAdv:${i}">🗑</button></td></tr>`}).join('')||'<tr><td colspan="9">مفيش سلف اتصرفت الشهر ده.</td></tr>';
  const AD=advDed(br,yr,mi),dr=Object.entries(AD).map(([id,a])=>`<tr><td class="nm">${esc(nm(id))}</td><td class="v">${money(a)}</td></tr>`).join('');
