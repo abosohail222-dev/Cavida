@@ -241,7 +241,8 @@ function payroll(b,y,m){
  return{rows,T,snap:!!M.paySnap};
 }
 const empRow=(e,i)=>({id:e.id,branch_id:BID[e.b]||null,name:e.n||'',title:e.t||null,hours:has(e.h)&&e.h!==''?+e.h:null,basic:has(e.bs)&&e.bs!==''?+e.bs:null,gross:has(e.gs)&&e.gs!==''?+e.gs:null,start_ym:e.s||null,end_ym:e.e||null,start_date:/^\d{4}-\d{2}-\d{2}$/.test(e.sd||'')?e.sd:null,leave_taken:has(e.lt)&&e.lt!==''?+e.lt:0,del_req:!!e.dr,...(isAdm()?{approved:e.ap||null}:{}),sort:i});
-function saveEmp(){if(!SBON||isAdm())save()}
+// أي حد يقدر يعدّل الموظفين (الأدمن ومسؤول الفرع) بيظهر له «💾 حفظ»؛ تعديلات المسؤول بتتحفظ وتستنى اعتماد الأدمن علشان تدخل المسير
+function saveEmp(){if(!SBON||canEmp())save()}
 function rmEmp(id){S.emp=EMPS().filter(z=>z.id!==id);if(SBON&&S.empT)EDEL.push(id)}
 function seed(){
  const items=[['بن برازيلي','كجم',180,'bean',12],['بن كولومبي','كجم',210,'bean',10],['حليب','لتر',6.5,'wh',150],['سكر','كجم',5,'wh',40],['أكواب ورقية','حبة',.35,'wh',3000],['عجينة كرواسون','كجم',28,'kit',60],['شوكولاتة طبخ','كجم',55,'kit',20]].map(([n,u,p,t,q],i)=>({id:'i'+i,n,u,p,t,q}));
