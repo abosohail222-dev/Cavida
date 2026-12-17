@@ -672,7 +672,7 @@ function stmtParse(wb){
  const out=[],fee={n:0,a:0};
  A.slice(hi+1).forEach((r,k)=>{const a=Math.abs(nAmt(r[iB]));if(!(a>0))return;const pd=cellDate(r[iD]);if(!pd)return;
   const txt=r.map((c,j)=>[iB,iC,iD,iL].includes(j)?'':(c instanceof Date?'':String(c))).join(' ').replace(/\s+/g,' ').trim();
-  const toks=txt.match(/\d{4,}/g)||[];if(/نقاط البيع|نقاط بيع|POS|RECON/i.test(txt)&&(toks.some(x=>T.has(x))||/رسوم|fee|commission|عمولة/i.test(txt))){fee.n++;fee.a+=a;return}
+  const toks=txt.match(/\d{4,}/g)||[];if(/نقاط البيع|نقاط بيع|\bPOS\b|RECON/i.test(txt)&&(toks.some(x=>T.has(x))||/رسوم|fee|commission|عمولة/i.test(txt))){fee.n++;fee.a+=a;return}
   out.push({id:'s'+k,d:ymd(pd),a:+a.toFixed(2),txt:txt.slice(0,160),ref:iR>=0?String(r[iR]||'').trim():''})});
  if(!out.length)throw{message:'مالقيتش أي مدفوعات (مدين) في الكشف.'};
  out.sort((x,y)=>x.d.localeCompare(y.d));fee.a=+fee.a.toFixed(2);return{L:out,fee,from:out[0].d,to:out[out.length-1].d};
@@ -1088,10 +1088,10 @@ function bankParse(wb,fb){
  const H=A[hi].map(c=>String(c).trim()),iC=H.findIndex(c=>/^دائن$|credit/i.test(c)),iB=H.findIndex(c=>/^مدين$|debit/i.test(c)),iD=H.findIndex(c=>/date|تاريخ/i.test(c));
  const T={};S.branches.forEach(b=>termOf(b).forEach(t=>{T[t]=b}));
  const agg={},un=[],UR={},TF=[],hit={};
- A.slice(hi+1).forEach(r=>{let amt=nAmt(r[iC]);const fee=iB>=0?Math.abs(nAmt(r[iB])):0;if(!(amt>0)&&!(fee>0))return;if(!(amt>0))amt=0;const txt=r.map((c,j)=>j===iC||j===iB?'':String(c)).join(' ');if(!amt&&fee>0&&!/نقاط بيع|نقاط البيع|POS|RECON/i.test(txt)&&/رسوم|عمول|ضريبة القيمة المضافة/.test(txt)){const pd0=cellDate(r[iD]);if(pd0)TF.push({d:ymd(pd0),fee});return}if(!amt&&!/نقاط بيع|POS|RECON/i.test(txt))return;const toks=txt.match(/\d{4,}/g)||[];const t=toks.find(x=>T[x]);
-  const pd=cellDate(r[iD]),pos=/نقاط بيع|نقاط البيع|POS|RECON/i.test(txt);
+ A.slice(hi+1).forEach(r=>{let amt=nAmt(r[iC]);const fee=iB>=0?Math.abs(nAmt(r[iB])):0;if(!(amt>0)&&!(fee>0))return;if(!(amt>0))amt=0;const txt=r.map((c,j)=>j===iC||j===iB?'':String(c)).join(' ');if(!amt&&fee>0&&!/نقاط بيع|نقاط البيع|\bPOS\b|RECON/i.test(txt)&&/رسوم|عمول|ضريبة القيمة المضافة/.test(txt)){const pd0=cellDate(r[iD]);if(pd0)TF.push({d:ymd(pd0),fee});return}if(!amt&&!/نقاط بيع|\bPOS\b|RECON/i.test(txt))return;const toks=txt.match(/\d{4,}/g)||[];const t=toks.find(x=>T[x]);
+  const pd=cellDate(r[iD]),pos=/نقاط بيع|نقاط البيع|\bPOS\b|RECON/i.test(txt);
   if(!amt&&fee>0&&!pos&&/رسوم|عمول|ضريبة القيمة المضافة/.test(txt)&&pd){TF.push({d:ymd(pd),fee});return}
-  if(!t){if(pos){const rf=(txt.match(/REFERENCE\s*:?\s*(\d{4,})/i)||[])[1]||toks.find(x=>!/^0+$/.test(x)&&x.length>=6)||'';if(amt)un.push({d:pd?ymd(pd):'',amt,txt:txt.replace(/\s+/g,' ').trim().slice(0,90)});if(rf){const u=(UR[rf]=UR[rf]||{ref:rf,amt:0,n:0});u.amt+=amt;if(amt)u.n++}}return}
+  if(!t){if(pos){const rf=(txt.match(/REFERENCE\s*:?\s*(\d{4,})/i)||[])[1]||toks.find(x=>!/^0+$/.test(x)&&x.length>=6)||'';if(amt)un.push({d:pd?ymd(pd):'',amt,txt:txt.replace(/\s+/g,' ').trim().slice(0,90)});if(rf&&amt){const u=(UR[rf]=UR[rf]||{ref:rf,amt:0,n:0});u.amt+=amt;if(amt)u.n++}}return}
   hit[T[t]]=(hit[T[t]]||0)+amt;
   const m=txt.match(/\b[A-Z]{2}(\d{2})(\d{2})(\d{2})\b/);let sd=null;if(m){const x=new Date(2000+ +m[1],+m[2]-1,+m[3],12);if(!isNaN(x))sd=x}
   if(!sd&&pd){sd=new Date(pd);sd.setDate(sd.getDate()-1)}if(!sd)return;
