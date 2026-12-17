@@ -314,7 +314,7 @@ function srow(b,y,m,it){
 function addInto(a,b){for(const k in b){if(typeof b[k]==='object')addInto(a[k]=a[k]||{},b[k]);else a[k]=(a[k]||0)+b[k]}return a}
 function calc1(b,y,m){
  const M=mo(b,y,m),r={dl:{kt:0,jz:0,hs:0,nj:0},net:0,cash:0,sysNet:0,sysCash:0,bank:0,bfee:0,cost:{bean:0,kit:0,wh:0},waste:{bean:0,kit:0},pur:{bean:0,kit:0,wh:0},ex:{fi:0,fn:0,pi:0,pn:0}};
- M.days.forEach(d=>{DL.forEach(([k])=>r.dl[k]+=num(d[k]));r.net+=num(d.bud);r.cash+=num(d.act);r.sysNet+=num(d.net);r.sysCash+=num(d.cash);r.bank+=num(d.bank);r.bfee+=num(d.fee)});
+ M.days.forEach(d=>{DL.forEach(([k])=>r.dl[k]+=num(d[k]));r.net+=num(d.bud);r.cash+=num(d.act);r.sysNet+=num(d.net);r.sysCash+=num(d.cash);r.bank+=num(d.bank);r.bfee+=num(d.fee)+num(d.tfee)});
  {const B=M.dlb||{};DL.forEach(([k])=>{r.dl[k]=num(B[k])})}r.del=DL.reduce((a,[k])=>a+r.dl[k],0);r.rev=r.del+r.net+r.cash;
  IT(b).forEach(it=>{const s=srow(b,y,m,it);if(s.v!==null)r.cost[it.t]+=s.v;r.pur[it.t]+=s.pv});
  M.pur.forEach(v=>{if(v.cost){const t=num(v.total);r.cost[v.t]+=t;r.pur[v.t]+=t}});
@@ -955,7 +955,7 @@ function incOf(m,M,det,K){
  h('المصروفات التشغيلية');L.push({k:'r',t:'الرواتب',a:m.opSal,inp:'op:sal',ph:'تلقائي من المسير: '+fmt(m.salA||0)});DL.forEach(([k,n])=>r('مصروفات '+n,m.dx[k],'dx:'+k));
  if(det&&M){xs('e').forEach(o=>L.push({k:'c',t:o.x.n||'',a:num(o.x.a),i:o.i,x:o.x}));L.push({k:'add',t:'e'})}else r('بنود مصروفات إضافية',m.xe||0);
  (K||accKeys(m)).forEach(c=>r(c,((m.acc||{})[c])||0));
- r('الرسوم البنكية (نقاط البيع)',m.bfee||0);
+ r('العمولات البنكية (الشبكة + رسوم التحويلات)',m.bfee||0);
  T('إجمالي المصروفات التشغيلية',m.opT);
  T('إجمالي المصروفات',m.expAll);T('صافي الدخل',m.ni0);
  return L;
@@ -1080,28 +1080,37 @@ const termOf=b=>String((S.term||{})[b]||'').split(/[\s,،;\/\-–]+/).map(x=>x.t
 const nAmt=v=>{if(typeof v==='number')return v;const t=String(v||'').replace(/[,\s]/g,'').replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c));const n=parseFloat(t);return isNaN(n)?0:n};
 const ymd=dt=>`${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
 const cellDate=v=>{if(v instanceof Date&&!isNaN(v))return new Date(v.getFullYear(),v.getMonth(),v.getDate(),12);if(typeof v==='number'&&v>30000&&v<80000){const d=new Date(Math.round((v-25569)*864e5));return new Date(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate(),12)}const s=String(v||'').trim();let m=s.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);if(m)return new Date(+m[1],+m[2]-1,+m[3],12);m=s.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})/);if(m)return new Date(+m[3],+m[2]-1,+m[1],12);return null};
-function bankParse(wb){
+let BKWB=null;
+function bankParse(wb,fb){
  const ws=wb.Sheets[wb.SheetNames[0]],A=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:''});
  const hi=A.findIndex(r=>r.some(c=>/^دائن$|credit/i.test(String(c).trim()))&&r.some(c=>/date|تاريخ/i.test(String(c))));
  if(hi<0)throw{message:'مش لاقي صف العناوين في الكشف (لازم يكون فيه عمود «دائن» وعمود تاريخ).'};
  const H=A[hi].map(c=>String(c).trim()),iC=H.findIndex(c=>/^دائن$|credit/i.test(c)),iB=H.findIndex(c=>/^مدين$|debit/i.test(c)),iD=H.findIndex(c=>/date|تاريخ/i.test(c));
  const T={};S.branches.forEach(b=>termOf(b).forEach(t=>{T[t]=b}));
- if(!Object.keys(T).length)throw{message:'اكتب رقم الماكينة لكل فرع الأول (في خانة «أرقام الماكينات»).'};
- const agg={},un=[];
- A.slice(hi+1).forEach(r=>{let amt=nAmt(r[iC]);const fee=iB>=0?Math.abs(nAmt(r[iB])):0;if(!(amt>0)&&!(fee>0))return;if(!(amt>0))amt=0;const txt=r.map((c,j)=>j===iC||j===iB?'':String(c)).join(' ');if(!amt&&!/نقاط بيع|POS|RECON/i.test(txt))return;const toks=txt.match(/\d{4,}/g)||[];const t=toks.find(x=>T[x]);
-  const pd=cellDate(r[iD]);if(!t){if(amt&&/نقاط البيع|POS|RECON/i.test(txt))un.push({d:pd?ymd(pd):'',amt,txt:txt.replace(/\s+/g,' ').trim().slice(0,90)});return}
+ const agg={},un=[],UR={},TF=[],hit={};
+ A.slice(hi+1).forEach(r=>{let amt=nAmt(r[iC]);const fee=iB>=0?Math.abs(nAmt(r[iB])):0;if(!(amt>0)&&!(fee>0))return;if(!(amt>0))amt=0;const txt=r.map((c,j)=>j===iC||j===iB?'':String(c)).join(' ');if(!amt&&fee>0&&!/نقاط بيع|نقاط البيع|POS|RECON/i.test(txt)&&/رسوم|عمول|ضريبة القيمة المضافة/.test(txt)){const pd0=cellDate(r[iD]);if(pd0)TF.push({d:ymd(pd0),fee});return}if(!amt&&!/نقاط بيع|POS|RECON/i.test(txt))return;const toks=txt.match(/\d{4,}/g)||[];const t=toks.find(x=>T[x]);
+  const pd=cellDate(r[iD]),pos=/نقاط بيع|نقاط البيع|POS|RECON/i.test(txt);
+  if(!amt&&fee>0&&!pos&&/رسوم|عمول|ضريبة القيمة المضافة/.test(txt)&&pd){TF.push({d:ymd(pd),fee});return}
+  if(!t){if(pos){const rf=(txt.match(/REFERENCE\s*:?\s*(\d{4,})/i)||[])[1]||toks.find(x=>!/^0+$/.test(x)&&x.length>=6)||'';if(amt)un.push({d:pd?ymd(pd):'',amt,txt:txt.replace(/\s+/g,' ').trim().slice(0,90)});if(rf){const u=(UR[rf]=UR[rf]||{ref:rf,amt:0,n:0});u.amt+=amt;if(amt)u.n++}}return}
+  hit[T[t]]=(hit[T[t]]||0)+1;
   const m=txt.match(/\b[A-Z]{2}(\d{2})(\d{2})(\d{2})\b/);let sd=null;if(m){const x=new Date(2000+ +m[1],+m[2]-1,+m[3],12);if(!isNaN(x))sd=x}
   if(!sd&&pd){sd=new Date(pd);sd.setDate(sd.getDate()-1)}if(!sd)return;
   const b=T[t],k=b+'|'+ymd(sd);const g=(agg[k]=agg[k]||{b,d:ymd(sd),amt:0,fee:0,n:0});g.amt+=amt;g.fee+=amt?0:fee;if(amt)g.n++});
- const rows=Object.values(agg).sort((a,b)=>a.b.localeCompare(b.b,'ar')||a.d.localeCompare(b.d));rows.forEach(x=>{x.amt=+x.amt.toFixed(2);x.fee=+x.fee.toFixed(2)});
- return{rows,un};
+ // رسوم التحويلات وضريبتها: على فرع الكشف (الفرع اللي إيداعاته فيه، أو اللي اخترته)
+ const sb=fb&&S.branches.includes(fb)?fb:(Object.entries(hit).sort((a,b)=>b[1]-a[1])[0]||[])[0]||'';
+ if(sb)TF.forEach(x=>{const k=sb+'|'+x.d;const g=(agg[k]=agg[k]||{b:sb,d:x.d,amt:0,fee:0,n:0});g.tf=(g.tf||0)+x.fee});
+ const rows=Object.values(agg).sort((a,b)=>a.b.localeCompare(b.b,'ar')||a.d.localeCompare(b.d));rows.forEach(x=>{x.amt=+x.amt.toFixed(2);x.fee=+x.fee.toFixed(2);x.tf=+(x.tf||0).toFixed(2)});
+ const tfT=+TF.reduce((a,x)=>a+x.fee,0).toFixed(2);
+ return{rows,un,ur:Object.values(UR).map(u=>(u.amt=+u.amt.toFixed(2),u)),sb,tfT,tfN:TF.length};
 }
-function bankApply(){if(!BKUP||!isAdm())return;let n=0;BKUP.rows.forEach(x=>{const[y,m]=[+x.d.slice(0,4),+x.d.slice(5,7)-1],M=mo(x.b,y,m);let d=M.days.find(z=>z.d===x.d);if(!d){d={d:x.d};M.days.push(d);M.days.sort((a,b)=>String(a.d).localeCompare(String(b.d)))}d.bank=x.amt;d.fee=x.fee;n++});BKUP=null;save();msg=`✔ اتنزلت ${n} مبلغ في عمود البنك. دوس حفظ.`;render()}
+function bankApply(){if(!BKUP||!isAdm())return;let n=0;BKUP.rows.forEach(x=>{const[y,m]=[+x.d.slice(0,4),+x.d.slice(5,7)-1],M=mo(x.b,y,m);let d=M.days.find(z=>z.d===x.d);if(!d){d={d:x.d};M.days.push(d);M.days.sort((a,b)=>String(a.d).localeCompare(String(b.d)))}if(x.n||x.fee){d.bank=x.amt;d.fee=x.fee}if(x.tf)d.tfee=x.tf;n++});BKUP=null;save();msg=`✔ اتنزلت مبالغ البنك والعمولات على ${n} يوم. دوس حفظ.`;render()}
 function bankCard(){
  if(!isAdm()||RO)return'';
  const tr=S.branches.map(b=>`<label>${esc(b)}<input data-term="${esc(b)}" value="${esc((S.term||{})[b]||'')}" placeholder="رقم الماكينة" style="width:150px" inputmode="numeric"></label>`).join('');
- const pv=BKUP?`<div style="margin-top:10px"><h3>مراجعة قبل التنزيل</h3>${TB(TH('الفرع')+TH('يوم المبيعات')+TH('المبلغ في البنك','c')+TH('الرسوم البنكية','d')+TH('عدد الإيداعات'),BKUP.rows.map(x=>`<tr><td>${esc(x.b)}</td><td>${esc(x.d)}</td><td>${V(fmt(x.amt))}</td><td>${V(fmt(x.fee))}</td><td>${x.n}</td></tr>`).join('')||'<tr><td colspan="5">مالقيتش إيداعات لأرقام الماكينات دي.</td></tr>')}${BKUP.un.length?`<div class="alert">⚠ ${BKUP.un.length} إيداع نقاط بيع مالقيتلوش فرع (رقم الماكينة مش متسجل): ${BKUP.un.slice(0,5).map(u=>esc(u.d+' — '+fmt(u.amt)+' — '+u.txt)).join('<br>')}</div>`:''}<p class="hint">المبلغ بيتحط على يوم المبيعات (اليوم اللي قبل الإيداع، ومن كود التاريخ في الوصف لو موجود)، ولو اليوم مش موجود في الجدول بيتضاف. لو اليوم ليه رقم بنك قديم بيتبدل. الرسوم البنكية = رسوم نقاط البيع وضريبتها (المدين) لنفس الماكينة ونفس يوم المبيعات، وبتروح قائمة الدخل.</p>${BKUP.rows.length?btn('bankGo','✅ نزّل في عمود البنك'):''} ${btn('bankX','✖ إلغاء')}</div>`:'';
- return`<div class="card" style="border-top:6px solid #1864ab"><h3>🏦 التنزيلات البنكية (كشف البنك لكل الفروع)</h3><div class="fm wr"><b>أرقام الماكينات:</b> ${tr}</div><p class="hint">اكتب رقم الماكينة (أو أكتر من رقم بينهم فاصلة) اللي بيظهر في وصف الإيداع في كشف البنك، وبعدين ارفع Excel الكشف.</p><label style="display:inline-block;background:#1864ab;color:#fff;padding:9px 16px;border-radius:12px;font-weight:700;cursor:pointer">⬆ رفع كشف البنك (Excel)<input type="file" accept=".xlsx,.xls,.csv" data-bankup="1" hidden></label>${pv}</div>`;
+ const pv=BKUP?`<div style="margin-top:10px"><h3>مراجعة قبل التنزيل</h3>${TB(TH('الفرع')+TH('يوم المبيعات')+TH('المبلغ في البنك','c')+TH('عمولات الشبكة','d')+TH('رسوم التحويلات','d')+TH('عدد الإيداعات'),BKUP.rows.map(x=>`<tr><td>${esc(x.b)}</td><td>${esc(x.d)}</td><td>${V(fmt(x.amt))}</td><td>${V(fmt(x.fee))}</td><td>${x.tf?V(fmt(x.tf)):'—'}</td><td>${x.n}</td></tr>`).join('')||'<tr><td colspan="6">مالقيتش إيداعات لأرقام الماكينات المسجلة.</td></tr>')}
+ ${BKUP.ur.length?`<div class="alert" style="line-height:2.2">⚠ أرقام في الكشف مش متسجلة لأي فرع، اختار كل رقم تبع أنهي فرع وهيتحفظ معاه على طول:<br>${BKUP.ur.map(u=>`<b>${esc(u.ref)}</b> (${u.n} إيداع بـ ${fmt(u.amt)}) ← <select data-bkref="${esc(u.ref)}"><option value="">تبع أنهي فرع؟</option>${S.branches.map(b=>`<option>${esc(b)}</option>`).join('')}</select>`).join('<br>')}</div>`:''}
+ ${BKUP.tfN?`<div class="fm" style="margin-top:6px">🏦 رسوم التحويلات وضريبتها (${BKUP.tfN} سطر = <b>${fmt(BKUP.tfT)}</b>) هتتحسب على فرع: <select data-bksb><option value="">— اختار فرع الكشف —</option>${S.branches.map(b=>`<option${b===BKUP.sb?' selected':''}>${esc(b)}</option>`).join('')}</select>${BKUP.sb?'':' <small style="color:#c92a2a">⚠ اختار الفرع علشان الرسوم تتنزل</small>'}</div>`:''}<p class="hint">المبلغ بيتحط على يوم المبيعات (اليوم اللي قبل الإيداع، ومن كود التاريخ في الوصف لو موجود)، ولو اليوم مش موجود في الجدول بيتضاف. لو اليوم ليه رقم بنك قديم بيتبدل. عمولات الشبكة (مدى/فيزا/ماستر) بتتحسب على نفس الماكينة ونفس يوم المبيعات، ورسوم التحويلات وضريبتها على يوم الخصم، والاتنين بيروحوا بند «العمولات البنكية» في قائمة الدخل.</p>${BKUP.rows.length?btn('bankGo','✅ نزّل في عمود البنك'):''} ${btn('bankX','✖ إلغاء')}</div>`:'';
+ return`<div class="card" style="border-top:6px solid #1864ab"><h3>🏦 التنزيلات البنكية (كشف البنك لكل الفروع)</h3><div class="fm wr"><b>أرقام الماكينات:</b> ${tr}</div><p class="hint">اكتب رقم الماكينة (أو أكتر من رقم بينهم فاصلة) اللي بيظهر في وصف الإيداع في كشف البنك (زي REFERENCE)، وبعدين ارفع Excel كشف كل فرع. لو فيه رقم مش متسجل هسألك عليه. الموازنة بتتقابل مع اللي نزل في البنك اليوم اللي بعده.</p><label style="display:inline-block;background:#1864ab;color:#fff;padding:9px 16px;border-radius:12px;font-weight:700;cursor:pointer">⬆ رفع كشف البنك (Excel)<input type="file" accept=".xlsx,.xls,.csv" data-bankup="1" hidden></label>${pv}</div>`;
 }
 function pgSalesL(){
  if(br===ALL)return ph(`📋 تفاصيل المبيعات: ${AR[mi]} ${yr}`)+bankCard()+salesAll();
@@ -1646,7 +1655,9 @@ app.addEventListener('change',async e=>{
  if(i.dataset.acf!==undefined){const k=i.dataset.acf;ACF[k]=k==='a'?i.value:+i.value;if(k==='f'&&ACF.t<ACF.f)ACF.t=ACF.f;if(k==='t'&&ACF.f>ACF.t)ACF.f=ACF.t;return render()}
  if(i.dataset.term!==undefined){if(!isAdm()||RO)return;S.term=Object.assign({},S.term||{},{[i.dataset.term]:i.value.trim()});save();return}
  if(i.dataset.stmup!==undefined){const f=i.files[0];i.value='';if(!f)return;try{if(!window.XLSX)throw{message:'تعذّر تحميل مكتبة Excel.'};STM=stmtParse(XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:true}));STMT='miss';const R=stmtMatch();toast(`✔ اتقرا الكشف: ${STM.L.length} حركة مدفوعات — متطابق ${R.M.length}، ومش متسجل ${R.miss.length}`,true)}catch(e){STM=null;toast('⚠ تعذّرت قراءة الكشف: '+((e&&e.message)||e),false)}return render()}
- if(i.dataset.bankup!==undefined){const f=i.files[0];i.value='';if(!f||!isAdm()||RO)return;try{if(!window.XLSX)throw{message:'تعذّر تحميل مكتبة Excel.'};BKUP=bankParse(XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:true}));msg=''}catch(e){BKUP=null;msg='تعذّرت قراءة الكشف: '+((e&&e.message)||e)}return render()}
+ if(i.dataset.bkref!==undefined){if(!isAdm()||RO||!BKWB||!i.value)return;const b=i.value,cur=String((S.term||{})[b]||'').trim();S.term=Object.assign({},S.term||{},{[b]:cur?cur+'-'+i.dataset.bkref:i.dataset.bkref});save();BKUP=bankParse(BKWB,BKUP&&BKUP.sb);toast(`✔ الرقم ${i.dataset.bkref} اتسجل لفرع ${b}. دوس حفظ علشان يتثبت.`,true);return render()}
+ if(i.dataset.bksb!==undefined){if(!isAdm()||RO||!BKWB)return;BKUP=bankParse(BKWB,i.value);return render()}
+ if(i.dataset.bankup!==undefined){const f=i.files[0];i.value='';if(!f||!isAdm()||RO)return;try{if(!window.XLSX)throw{message:'تعذّر تحميل مكتبة Excel.'};BKWB=XLSX.read(await f.arrayBuffer(),{type:'array',cellDates:true});BKUP=bankParse(BKWB);msg=''}catch(e){BKUP=null;msg='تعذّرت قراءة الكشف: '+((e&&e.message)||e)}return render()}
  if(i.dataset.cbox!==undefined){if(!isAdm()||RO||br===ALL)return;const x=i.dataset.cbox;let L=(S.cbox||[]).map(g=>g.filter(b=>b!==x&&S.branches.includes(b)));let g=L.find(g=>g.includes(br));if(!g){g=[br];L.push(g)}if(i.checked)g.push(x);S.cbox=L.filter(g=>g.length>1);save();return render()}
  if(i.dataset.copen!==undefined){if(RO||br===ALL)return;const M=mo(boxOf(br)[0],yr,mi);if(i.value==='')delete M.copen;else M.copen=+i.value;save();return render()}
  if(i.dataset.supck!==undefined){SUPSEL[i.dataset.supck]=i.checked;return}
