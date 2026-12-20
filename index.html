@@ -197,7 +197,7 @@ span.bkw{display:inline-block;border:2px dashed #1971c2;color:#1864ab;background
 const AR=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const BCOL=['#5f3dc4','#c2410c','#1864ab','#a61e4d','#087f5b','#a07400'];
 const TYP={bean:['البن','☕','#7a4f2e'],wh:['أصناف المستودع','📦','#1c7ed6'],kit:['منتجات المطبخ','🥐','#d9480f']};
-const DL=[['kt','كيتا','#e8590c'],['jz','جاهز','#c2255c'],['hs','هنجرستيشن','#e03131'],['nj','نينجا','#6741d9']];
+const DL=[['kt','كيتا','#e8590c'],['jz','جاهز','#c2255c'],['nj','نينجا','#6741d9']];
 const LS='kafid_pro_v1',ALL='__all';
 /* ====== ضع هنا بيانات مشروعك من Supabase (Settings ثم API). اتركها فارغة لتعمل النسخة المحلية القديمة. ====== */
 const SB_URL='https://otuoacutglfortinjync.supabase.co',SB_KEY='sb_publishable_SROS1VMG--I8uI0cgSnJTA_RHhZQ76z';
@@ -999,7 +999,7 @@ function dlGeneric(wb){
 }
 function dlParse(wb,fn){
  const r=dlKeeta(wb)||dlGeneric(wb);r.fn=fn;
- if(!r.k){r.k=/jahez|جاهز/i.test(fn)?'jz':/hunger|هنقر|هنجر/i.test(fn)?'hs':/ninja|نينجا/i.test(fn)?'nj':/keeta|كيتا/i.test(fn)?'kt':''}
+ if(!r.k){r.k=/jahez|جاهز/i.test(fn)?'jz':/ninja|نينجا/i.test(fn)?'nj':/keeta|كيتا/i.test(fn)?'kt':''}
  return r;
 }
 const _r2=x=>Math.round(x*100)/100;
