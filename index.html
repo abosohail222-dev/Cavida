@@ -1804,10 +1804,10 @@ const DBR={
 const DB=window.__KAFID_DB||DBR;
 
 function hydrate(r){
- S.pf=Array.isArray(r.pf)?r.pf.map(x=>({id:x.id,p:x.partner,d:String(x.d||''),a:num(x.amount),nt:x.note||''})):(S.pf||[]);
  {const t=r.stm;if(t&&t.data&&Array.isArray(t.data.L)){STM=Object.assign({},t.data,{by:t.uploader||'',at:t.uploaded_at||'',srv:true})}else if(STM&&STM.srv)STM=null}
  BID={};BNAME={};VER={};SNAP={};
  S={company:'Cavida',cur:'ر.س',branches:[],bi:{},mo:{}};
+ S.pf=Array.isArray(r.pf)?r.pf.map(x=>({id:x.id,p:x.partner,d:String(x.d||''),a:num(x.amount),nt:x.note||''})):[];
  r.br.forEach(b=>{BID[b.name]=b.id;BNAME[b.id]=b.name;S.branches.push(b.name);S.bi[b.name]=[]});
  // الإعدادات بعد الفروع: أرقام الماكينات والصناديق المشتركة متخزنة بـ id الفرع
  r.st.forEach(x=>{if(x.key==='company')S.company=x.value;if(x.key==='currency')S.cur=x.value;if(x.key==='units'&&Array.isArray(x.value))S.units=x.value;if(x.key==='adv_window'&&x.value&&typeof x.value==='object')S.advw=x.value;if(x.key==='cash_boxes'&&Array.isArray(x.value)){S.cbox=x.value.map(g=>(g||[]).map(id=>BNAME[id]).filter(Boolean)).filter(g=>g.length>1)}if(x.key==='pos_terminals'&&x.value&&typeof x.value==='object'){S.term={};Object.entries(x.value).forEach(([id,v])=>{const n=BNAME[id];if(n)S.term[n]=String(v||'')})}if(x.key==='employees'&&Array.isArray(x.value))S.emp=x.value});
