@@ -614,10 +614,12 @@ function acctRows(a){
  BKS().forEach(r=>{if(r.t==='food'||r.t==='liab'||r.t==='sal'||r.t==='own'||!okDate(r.d))return;if((String(r.cl||'').trim()||'غير مصنف')!==a)return;if(!okB(r.b)||!inR(+r.d.slice(0,4),+r.d.slice(5,7)-1))return;out.push({d:r.d,b:r.b,src:'المصروفات البنكية',ds:r.ds||'',hi:!!r.hi,a:num(r.tot),ok:!!r.ok})});
  return out.sort((x,z)=>String(x.d).localeCompare(String(z.d)));
 }
-const acctOpts=()=>{const L=accList();if(!L.includes('غير مصنف'))L.push('غير مصنف');return L.map(c=>[c,c]).concat(LBS().map(l=>['liab:'+l.id,'📒 التزام: '+l.n]))};
-const acctName=a=>String(a).startsWith('liab:')?'التزام: '+((LBS().find(l=>String(l.id)===a.slice(5))||{}).n||''):a;
+const acctOpts=()=>{const L=accList();if(!L.includes('غير مصنف'))L.push('غير مصنف');return L.map(c=>[c,c]).concat(supAll().map(d=>['sup:'+d.n,'🚚 مورد: '+d.n]),LBS().filter(l=>l.k!=='sup').map(l=>['liab:'+l.id,'📒 التزام: '+l.n]))};
+const acctName=a=>String(a).startsWith('sup:')?'مورد: '+a.slice(4):String(a).startsWith('liab:')?'التزام: '+((LBS().find(l=>String(l.id)===a.slice(5))||{}).n||''):a;
 function pgAcct(){
  if(ACF.y===null)ACF.y=yr;const L=acctOpts();if(!ACF.a||!L.some(x=>x[0]===ACF.a))ACF.a=(L[0]||[''])[0];const isL=String(ACF.a).startsWith('liab:'),LB=isL?LBS().find(l=>String(l.id)===ACF.a.slice(5)):null;
+ if(String(ACF.a).startsWith('sup:')){const d=supAll().find(x=>x.n===ACF.a.slice(4));const sl=(k,opts)=>`<select data-acf="${k}">${opts.map(([v,t])=>`<option value="${esc(String(v))}"${String(ACF[k])===String(v)?' selected':''}>${esc(t)}</option>`).join('')}</select>`;
+  return ph(`🔎 كشف حساب: مورد ${esc(ACF.a.slice(4))}`)+`<div class="card"><div class="fm wr"><label>الحساب ${sl('a',L)}</label></div><p class="hint">كشف المورد بيجمع الرصيد السابق، والفواتير الآجلة، والسداد من البنك بالتاريخ، وكل سداد بيتوزّع على الأقدم الأول. (كل الفروع ومن أول التعامل)</p></div>${d?`<div class="g4">${bx('إجمالي المستحق',money(d.tot),undefined,'#c2255c','🧾')}${bx('اتدفع',money(d.pd),undefined,'#2f9e44','✅')}${bx('المتبقي عليك',money(d.rm),undefined,d.rm>0.005?'#e8590c':'#2f9e44','⏳')}</div><div class="card">${supStmt(d)}</div>`:'<div class="card"><p class="hint">مفيش حركات على المورد ده.</p></div>'}`}
  const A=ACF.a?acctRows(ACF.a):[];let run=0;
  const sel=(k,opts)=>`<select data-acf="${k}">${opts.map(([v,t])=>`<option value="${esc(String(v))}"${String(ACF[k])===String(v)?' selected':''}>${esc(t)}</option>`).join('')}</select>`;
  const ys=[...new Set([yr,ACF.y,...Object.keys(S.mo||{}).map(k=>+k.split('|')[1])])].filter(x=>x>2000).sort();
@@ -911,10 +913,12 @@ async function pfAct(a,k){
 function pgOwn(){
  if(SBON&&ME&&!['admin','owner'].includes(ME.role))return ph('🤝 جاري الشركاء')+`<div class="card"><p class="hint">الصفحة دي للمدير والملاك بس.</p></div>`;
  return ph('🤝 جاري الشركاء')+partnersCard()}
+function supAll(){
+ const G={},OB={};LBS().filter(l=>l.k==='sup').forEach(l=>{OB[l.n]=l;G[l.n]=G[l.n]||[]});BKS().filter(r=>r.pay==='due'||(r.sup&&r.paid_at)).forEach(r=>{(G[supName(r)]=G[supName(r)]||[]).push(r)});
+ return Object.keys(G).sort((a,b)=>a.localeCompare(b,'ar')).map(n=>{const L=G[n],o=OB[n],U=L.filter(r=>r.pay==='due'),P=L.filter(r=>r.pay!=='due'),iv=L.reduce((a,r)=>a+num(r.tot),0),ip=P.reduce((a,r)=>a+num(r.tot),0),ot=o?num(o.tot):0,p0=o?num(o.p0):0,pb=o?lbPaid(o.id):0,tot=ot+iv,pd=p0+pb+ip;return{n,o,L,U,P,ot,p0,pb,iv,ip,tot,pd,rm:tot-pd}})}
 function supSection(){
- const adm=isAdm()&&!RO,G={},OB={};LBS().filter(l=>l.k==='sup').forEach(l=>{OB[l.n]=l;G[l.n]=G[l.n]||[]});BKS().filter(r=>r.pay==='due'||(r.sup&&r.paid_at)).forEach(r=>{(G[supName(r)]=G[supName(r)]||[]).push(r)});
- const names=Object.keys(G).sort((a,b)=>a.localeCompare(b,'ar'));
- const D=names.map(n=>{const L=G[n],o=OB[n],U=L.filter(r=>r.pay==='due'),P=L.filter(r=>r.pay!=='due'),iv=L.reduce((a,r)=>a+num(r.tot),0),ip=P.reduce((a,r)=>a+num(r.tot),0),ot=o?num(o.tot):0,p0=o?num(o.p0):0,pb=o?lbPaid(o.id):0,tot=ot+iv,pd=p0+pb+ip;return{n,o,L,U,P,ot,p0,pb,iv,ip,tot,pd,rm:tot-pd}});
+ const adm=isAdm()&&!RO;
+ const D=supAll();
  const S1=k=>D.reduce((a,d)=>a+d[k],0);
  const rows=D.map(d=>{const o=d.o;return`<tr><td>${adm&&o?`<input data-lb="${o.id}:n" value="${esc(o.n)}" style="min-width:140px">`:`<b>${esc(d.n)}</b>`}</td><td>${adm&&o?`<input data-lb="${o.id}:tot" inputmode="decimal" value="${o.tot}" style="width:110px">`:V(fmt(d.ot))}</td><td>${adm&&o?`<input data-lb="${o.id}:p0" inputmode="decimal" value="${o.p0||0}" style="width:100px">`:V(fmt(d.p0))}</td><td class="lck">${V(fmt(d.iv))} <small>(${d.L.length} فاتورة)</small></td><td class="lck">${V(fmt(d.tot))}</td><td class="lck">${V(fmt(d.pb+d.ip))}</td><td class="lck">${V(fmt(d.pd))}</td><td class="lck">${V(fmt(d.rm),d.rm>0.005?'neg':'pos')}</td><td>${adm&&o?`<input data-lb="${o.id}:note" value="${esc(o.note)}" placeholder="ملاحظة">`:esc(o?o.note:'')}</td><td>${adm&&o?`<button class="del" data-act="delLb:${o.id}">🗑</button>`:''}</td></tr>`}).join('');
  const ft=D.length?`<tfoot><tr><td><b>الإجمالي</b></td><td>${V(fmt(S1('ot')))}</td><td>${V(fmt(S1('p0')))}</td><td>${V(fmt(S1('iv')))}</td><td>${V(fmt(S1('tot')))}</td><td>${V(fmt(S1('pb')+S1('ip')))}</td><td>${V(fmt(S1('pd')))}</td><td>${V(fmt(S1('rm')),S1('rm')>0.005?'neg':'pos')}</td><td colspan="2"></td></tr></tfoot>`:'';
