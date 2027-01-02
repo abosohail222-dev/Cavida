@@ -1225,13 +1225,14 @@ async function pdfOut(css,body,land,fname){
  toast('⏳ جارٍ تجهيز ملف الـPDF…',true);
  try{await needH2P()}catch(e){return toast('⚠ '+e.message,false)}
  const W=land?1080:760,sc=String(css).replace(/@page[^{]*\{[^}]*\}/g,'').replace(/@media print\{[^{}]*(\{[^}]*\}[^{}]*)*\}/g,'').replace(/(^|\})\s*([^{}@]+)\{/g,(m,a,sel)=>a+sel.split(',').map(x=>{x=x.trim();return x==='body'||x==='*'?'#pdfx'+(x==='*'?' *':''):'#pdfx '+x}).join(',')+'{');
- const wrap=document.createElement('div');wrap.id='pdfx';wrap.dir='rtl';wrap.style.cssText=`position:fixed;left:-20000px;top:0;width:${W}px;background:#fff;color:#111;direction:rtl;font-family:Tahoma,'Segoe UI',Arial,sans-serif`;
+ const wrap=document.createElement('div');wrap.id='pdfx';wrap.dir='rtl';wrap.style.cssText=`position:absolute;left:0;top:0;z-index:99990;width:${W}px;background:#fff;color:#111;direction:rtl;font-family:Tahoma,'Segoe UI',Arial,sans-serif`;
  const sc2=sc.replace(/\.([a-zA-Z][\w-]*)/g,'.p-$1'),bd=String(body).replace(/class="([^"]+)"/g,(m,c)=>'class="'+c.split(/\s+/).map(x=>'p-'+x).join(' ')+'"');
- wrap.innerHTML=`<style>${sc2} #pdfx section{padding:4px 2px} #pdfx td,#pdfx th{border-radius:0}</style>${bd}`;document.body.appendChild(wrap);
+ wrap.innerHTML=`<style>${sc2} #pdfx section{padding:4px 2px} #pdfx td,#pdfx th{border-radius:0}</style>${bd}`;const ov=document.createElement('div');ov.id='pdfov';ov.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(255,255,255,.97);display:flex;align-items:center;justify-content:center;font:700 18px Tahoma,Arial;color:#364fc7;direction:rtl';ov.textContent='⏳ جارٍ تجهيز ملف الـPDF…';
+ const sy=window.scrollY;window.scrollTo(0,0);document.body.appendChild(wrap);document.body.appendChild(ov);
  const S2=[...wrap.querySelectorAll('section')];S2.forEach((x,i)=>{if(i<S2.length-1)x.classList.add('pgb')});
- try{await window.html2pdf().set({margin:[8,8,8,8],filename:fname.replace(/[\\/:*?"<>|]/g,'-'),image:{type:'jpeg',quality:0.96},html2canvas:{scale:2,backgroundColor:'#ffffff',windowWidth:W},jsPDF:{unit:'mm',format:'a4',orientation:land?'landscape':'portrait'},pagebreak:{mode:['css','legacy'],after:'.pgb',avoid:'tr'}}).from(wrap).save();toast('✔ اتحمّل ملف الـPDF: '+fname,true)}
+ try{await window.html2pdf().set({margin:[8,8,8,8],filename:fname.replace(/[\\/:*?"<>|]/g,'-'),image:{type:'jpeg',quality:0.96},html2canvas:{scale:2,backgroundColor:'#ffffff',scrollX:0,scrollY:0,x:0,y:0,windowWidth:Math.max(W,document.documentElement.clientWidth),ignoreElements:el=>el.id==='pdfov'},jsPDF:{unit:'mm',format:'a4',orientation:land?'landscape':'portrait'},pagebreak:{mode:['css','legacy'],after:'.pgb',avoid:'tr'}}).from(wrap).save();toast('✔ اتحمّل ملف الـPDF: '+fname,true)}
  catch(e){toast('⚠ تعذّر عمل الـPDF: '+(e&&e.message||e),false)}
- finally{wrap.remove()}
+ finally{wrap.remove();ov.remove();window.scrollTo(0,sy)}
 }
 function salPdf(which){
  const B=which==='*'?S.branches.filter(b=>payroll(b,yr,mi).rows.length):[which];if(!B.length)return toast('مفيش موظفين في المسير للشهر ده.',true);
