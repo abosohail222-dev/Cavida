@@ -1222,17 +1222,19 @@ function salPaidCard(){
 let H2P=null;
 function needH2P(){if(window.html2pdf)return Promise.resolve();if(H2P)return H2P;H2P=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';sc.onload=()=>ok();sc.onerror=()=>{H2P=null;no(new Error('تعذّر تحميل مكتبة الـPDF — اتأكد من النت'))};document.head.appendChild(sc)});return H2P}
 async function pdfOut(css,body,land,fname){
- toast('⏳ جارٍ تجهيز ملف الـPDF…',true);
- try{await needH2P()}catch(e){return toast('⚠ '+e.message,false)}
- const W=land?1080:760,sc=String(css).replace(/@page[^{]*\{[^}]*\}/g,'').replace(/@media print\{[^{}]*(\{[^}]*\}[^{}]*)*\}/g,'').replace(/(^|\})\s*([^{}@]+)\{/g,(m,a,sel)=>a+sel.split(',').map(x=>{x=x.trim();return x==='body'||x==='*'?'#pdfx'+(x==='*'?' *':''):'#pdfx '+x}).join(',')+'{');
- const wrap=document.createElement('div');wrap.id='pdfx';wrap.dir='rtl';wrap.style.cssText=`position:absolute;left:0;top:0;z-index:99990;width:${W}px;background:#fff;color:#111;direction:rtl;font-family:Tahoma,'Segoe UI',Arial,sans-serif`;
- const sc2=sc.replace(/\.([a-zA-Z][\w-]*)/g,'.p-$1'),bd=String(body).replace(/class="([^"]+)"/g,(m,c)=>'class="'+c.split(/\s+/).map(x=>'p-'+x).join(' ')+'"');
- wrap.innerHTML=`<style>${sc2} #pdfx section{padding:4px 2px} #pdfx td,#pdfx th{border-radius:0}</style>${bd}`;const ov=document.createElement('div');ov.id='pdfov';ov.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(255,255,255,.97);display:flex;align-items:center;justify-content:center;font:700 18px Tahoma,Arial;color:#364fc7;direction:rtl';ov.textContent='⏳ جارٍ تجهيز ملف الـPDF…';
- const sy=window.scrollY;window.scrollTo(0,0);document.body.appendChild(wrap);document.body.appendChild(ov);
- const S2=[...wrap.querySelectorAll('section')];S2.forEach((x,i)=>{if(i<S2.length-1)x.classList.add('pgb')});
- try{await window.html2pdf().set({margin:[8,8,8,8],filename:fname.replace(/[\\/:*?"<>|]/g,'-'),image:{type:'jpeg',quality:0.96},html2canvas:{scale:2,backgroundColor:'#ffffff',scrollX:0,scrollY:0,windowWidth:Math.max(W,document.documentElement.clientWidth),ignoreElements:el=>el.id==='pdfov'},jsPDF:{unit:'mm',format:'a4',orientation:land?'landscape':'portrait'},pagebreak:{mode:['css','legacy'],after:'.pgb',avoid:'tr'}}).from(wrap).save();toast('✔ اتحمّل ملف الـPDF: '+fname,true)}
- catch(e){toast('⚠ تعذّر عمل الـPDF: '+(e&&e.message||e),false)}
- finally{wrap.remove();ov.remove();window.scrollTo(0,sy)}
+ // بيتعمل في نافذة نضيفة (من غير تكبير/تصغير الداشبورد) علشان html2canvas يرسم صح، والملف بيتحمّل لوحده
+ const fn=String(fname).replace(/[\\/:*?"<>|]/g,'-'),W=land?1080:760;
+ const w=window.open('','_blank');if(!w){toast('⚠ المتصفح منع فتح النافذة. اسمح بالنوافذ المنبثقة (Pop-ups) للموقع وجرّب تاني.',true);return}
+ const opt={margin:[8,8,8,8],filename:fn,image:{type:'jpeg',quality:0.96},html2canvas:{scale:2,backgroundColor:'#ffffff',scrollX:0,scrollY:0,windowWidth:W+40},jsPDF:{unit:'mm',format:'a4',orientation:land?'landscape':'portrait'},pagebreak:{mode:['css','legacy'],after:'.pgb',avoid:'tr'}};
+ const css2=String(css).replace(/@media print\{[^{}]*(\{[^}]*\}[^{}]*)*\}/g,'');
+ const html=`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>${esc(fn)}</title><style>${css2} html,body{background:#fff;margin:0} #doc{width:${W}px;margin:0 auto;padding:6px} .bar{position:sticky;top:0;background:#364fc7;color:#fff;padding:10px;text-align:center;font:700 15px Tahoma,Arial;z-index:9} .bar button{margin:0 6px;padding:6px 14px;border:0;border-radius:8px;font:700 14px Tahoma;cursor:pointer}</style></head><body><div class="bar" id="bar">⏳ جارٍ تجهيز ملف الـPDF وتحميله…</div><div id="doc">${body}</div>
+<scr`+`ipt>(function(){var bar=document.getElementById('bar'),doc=document.getElementById('doc');var S=doc.querySelectorAll('section');for(var i=0;i<S.length-1;i++)S[i].classList.add('pgb');
+function fail(m){bar.innerHTML='⚠ '+m+' <button onclick="print()">🖨 طباعة / حفظ كـ PDF</button>'}
+function go(){if(!window.html2pdf)return fail('تعذّر تحميل أداة الـPDF (اتأكد من النت).');var o=${JSON.stringify(opt)};var b=bar;b.style.display='none';
+ html2pdf().set(o).from(doc).save().then(function(){b.style.display='';b.innerHTML='✔ اتحمّل الملف: ${esc(fn).replace(/'/g,"\\'")} <button onclick="close()">إغلاق</button> <button onclick="print()">🖨 طباعة</button>'}).catch(function(e){b.style.display='';fail('تعذّر عمل الـPDF: '+(e&&e.message||e))})}
+var sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';sc.onload=function(){setTimeout(go,300)};sc.onerror=function(){fail('تعذّر تحميل أداة الـPDF (اتأكد من النت).')};document.head.appendChild(sc)})();</scr`+`ipt></body></html>`;
+ w.document.open();w.document.write(html);w.document.close();
+ toast('⏳ اتفتحت نافذة تجهيز الـPDF، والملف هيتحمّل لوحده.',true);
 }
 function salPdf(which){
  const B=which==='*'?S.branches.filter(b=>payroll(b,yr,mi).rows.length):[which];if(!B.length)return toast('مفيش موظفين في المسير للشهر ده.',true);
