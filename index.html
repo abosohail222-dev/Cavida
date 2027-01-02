@@ -1230,7 +1230,7 @@ async function pdfOut(css,body,land,fname){
  wrap.innerHTML=`<style>${sc2} #pdfx section{padding:4px 2px} #pdfx td,#pdfx th{border-radius:0}</style>${bd}`;const ov=document.createElement('div');ov.id='pdfov';ov.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(255,255,255,.97);display:flex;align-items:center;justify-content:center;font:700 18px Tahoma,Arial;color:#364fc7;direction:rtl';ov.textContent='⏳ جارٍ تجهيز ملف الـPDF…';
  const sy=window.scrollY;window.scrollTo(0,0);document.body.appendChild(wrap);document.body.appendChild(ov);
  const S2=[...wrap.querySelectorAll('section')];S2.forEach((x,i)=>{if(i<S2.length-1)x.classList.add('pgb')});
- try{await window.html2pdf().set({margin:[8,8,8,8],filename:fname.replace(/[\\/:*?"<>|]/g,'-'),image:{type:'jpeg',quality:0.96},html2canvas:{scale:2,backgroundColor:'#ffffff',scrollX:0,scrollY:0,x:0,y:0,windowWidth:Math.max(W,document.documentElement.clientWidth),ignoreElements:el=>el.id==='pdfov'},jsPDF:{unit:'mm',format:'a4',orientation:land?'landscape':'portrait'},pagebreak:{mode:['css','legacy'],after:'.pgb',avoid:'tr'}}).from(wrap).save();toast('✔ اتحمّل ملف الـPDF: '+fname,true)}
+ try{await window.html2pdf().set({margin:[8,8,8,8],filename:fname.replace(/[\\/:*?"<>|]/g,'-'),image:{type:'jpeg',quality:0.96},html2canvas:{scale:2,backgroundColor:'#ffffff',scrollX:0,scrollY:0,windowWidth:Math.max(W,document.documentElement.clientWidth),ignoreElements:el=>el.id==='pdfov'},jsPDF:{unit:'mm',format:'a4',orientation:land?'landscape':'portrait'},pagebreak:{mode:['css','legacy'],after:'.pgb',avoid:'tr'}}).from(wrap).save();toast('✔ اتحمّل ملف الـPDF: '+fname,true)}
  catch(e){toast('⚠ تعذّر عمل الـPDF: '+(e&&e.message||e),false)}
  finally{wrap.remove();ov.remove();window.scrollTo(0,sy)}
 }
